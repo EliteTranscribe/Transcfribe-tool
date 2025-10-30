@@ -128,29 +128,51 @@ const DashboardPage = ({ user, onLogout }) => {
             </div>
             <h2 className="text-3xl font-bold">Upload Audio or Video</h2>
             <p className="text-indigo-100 text-lg">Support for MP3, MP4, M4A, AIFF, WAV, and more</p>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="audio/*,video/*,.mp3,.mp4,.m4a,.aiff,.wav,.aif,.flac,.ogg"
-              onChange={handleFileUpload}
-              className="hidden"
-              data-testid="file-input"
-            />
-            <Button
-              data-testid="upload-button"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={uploading}
-              className="bg-white text-indigo-600 hover:bg-indigo-50 px-8 py-6 text-lg font-semibold rounded-xl shadow-lg"
-            >
-              {uploading ? (
-                <>
-                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  Transcribing...
-                </>
-              ) : (
-                'Choose File'
-              )}
-            </Button>
+            
+            {uploading ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-center gap-3">
+                  <Loader2 className="w-6 h-6 animate-spin" />
+                  <span className="text-lg font-semibold">{uploadStatus}</span>
+                </div>
+                
+                {/* Progress Bar */}
+                <div className="max-w-md mx-auto">
+                  <div className="w-full bg-white/30 rounded-full h-3 overflow-hidden">
+                    <div
+                      className="bg-white h-full rounded-full transition-all duration-300 ease-out flex items-center justify-end pr-2"
+                      style={{ width: `${uploadProgress}%` }}
+                    >
+                      {uploadProgress > 0 && (
+                        <span className="text-xs font-bold text-indigo-600">{uploadProgress}%</span>
+                      )}
+                    </div>
+                  </div>
+                  <p className="text-sm text-indigo-100 mt-2">
+                    {uploadProgress < 100 ? 'Uploading...' : 'Processing your file with AI...'}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="audio/*,video/*,.mp3,.mp4,.m4a,.aiff,.wav,.aif,.flac,.ogg"
+                  onChange={handleFileUpload}
+                  className="hidden"
+                  data-testid="file-input"
+                />
+                <Button
+                  data-testid="upload-button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploading}
+                  className="bg-white text-indigo-600 hover:bg-indigo-50 px-8 py-6 text-lg font-semibold rounded-xl shadow-lg"
+                >
+                  Choose File
+                </Button>
+              </>
+            )}
           </div>
         </Card>
 
