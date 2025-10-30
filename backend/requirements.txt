@@ -5,6 +5,7 @@ alembic==1.17.1
 annotated-types==0.7.0
 antlr4-python3-runtime==4.9.3
 anyio==4.11.0
+assemblyai==0.45.5
 asteroid-filterbanks==0.4.0
 attrs==25.4.0
 av==15.1.0
@@ -154,5 +155,6 @@ tzdata==2025.2
 urllib3==2.5.0
 uvicorn==0.25.0
 watchfiles==1.1.1
+websockets==15.0.1
 whisperx==3.7.4
 yarl==1.22.0
