@@ -72,13 +72,21 @@ const DashboardPage = ({ user, onLogout }) => {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this transcription?')) return;
+    console.log('Delete button clicked for ID:', id);
+    
+    if (!window.confirm('Are you sure you want to delete this transcription?')) {
+      console.log('Delete cancelled by user');
+      return;
+    }
 
+    console.log('Attempting to delete transcription:', id);
     try {
       await axios.delete(`${API}/transcriptions/${id}`);
       setTranscriptions(transcriptions.filter((t) => t.id !== id));
       toast.success('Transcription deleted');
+      console.log('Transcription deleted successfully');
     } catch (error) {
+      console.error('Delete failed:', error);
       toast.error('Failed to delete transcription');
     }
   };
