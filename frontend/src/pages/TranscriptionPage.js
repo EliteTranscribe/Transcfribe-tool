@@ -130,15 +130,21 @@ const TranscriptionPage = ({ user, onLogout }) => {
   };
 
   const handleDeleteTranscription = async () => {
+    console.log('Delete transcription button clicked');
+    
     if (!window.confirm('Are you sure you want to delete this transcription? This action cannot be undone.')) {
+      console.log('Delete cancelled by user');
       return;
     }
 
+    console.log('Attempting to delete transcription:', id);
     try {
       await axios.delete(`${API}/transcriptions/${id}`);
       toast.success('Transcription deleted');
+      console.log('Transcription deleted, navigating to dashboard');
       navigate('/');
     } catch (error) {
+      console.error('Failed to delete transcription:', error);
       toast.error('Failed to delete transcription');
     }
   };
