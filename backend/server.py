@@ -296,7 +296,7 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
             language_code = transcript.language_code
         
         # Create transcription record
-        file_url = f"/uploads/{file_id}{file_ext}"
+        file_url = f"/api/uploads/{file_id}{file_ext}"
         transcription = Transcription(
             user_id=current_user['id'],
             filename=file.filename,
