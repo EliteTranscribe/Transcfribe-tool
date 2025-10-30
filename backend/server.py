@@ -266,29 +266,51 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
         model = get_whisper_model()
         result = model.transcribe(str(file_path), language=None, task="transcribe")
         
-        # Very conservative speaker detection - defaults to single speaker
-        # Only splits on extremely long pauses (5+ seconds) which likely indicates speaker change
-        segments = []
-        current_speaker = 1
-        last_end_time = 0
+        # Try to use pyannote for speaker diarization
+        diarization = get_diarization_pipeline()
+        speaker_segments = {}
         
+        if diarization is not None:
+            try:
+                logging.info("Running speaker diarization...")
+                dia_result = diarization(str(file_path))
+                
+                # Map each timestamp to a speaker
+                for turn, _, speaker in dia_result.itertracks(yield_label=True):
+                    for i, seg in enumerate(result['segments']):
+                        # Check if whisper segment overlaps with diarization segment
+                        seg_mid = (seg['start'] + seg['end']) / 2
+                        if turn.start <= seg_mid <= turn.end:
+                            speaker_segments[i] = speaker
+                
+                logging.info(f"Diarization found {len(set(speaker_segments.values()))} speakers")
+            except Exception as e:
+                logging.error(f"Diarization failed: {e}, using fallback")
+                diarization = None
+        
+        # Convert segments with speaker labels
+        segments = []
         for i, seg in enumerate(result['segments']):
-            # Only change speaker on extremely significant pauses (5+ seconds)
-            # This ensures single speaker by default unless there's clear evidence
-            pause_duration = seg['start'] - last_end_time
-            
-            if i > 0 and pause_duration > 5.0:
-                current_speaker += 1
+            # Get speaker from diarization or use fallback
+            if i in speaker_segments:
+                speaker_label = f"Speaker {speaker_segments[i].split('_')[-1] if '_' in speaker_segments[i] else speaker_segments[i]}"
+            else:
+                # Fallback: Keep as Speaker 1 unless very long pause
+                if i == 0:
+                    current_speaker = 1
+                else:
+                    pause = seg['start'] - result['segments'][i-1]['end']
+                    if pause > 5.0:
+                        current_speaker += 1
+                speaker_label = f"Speaker {current_speaker}"
             
             segments.append(TranscriptionSegment(
                 id=i,
                 start=seg['start'],
                 end=seg['end'],
                 text=seg['text'].strip(),
-                speaker=f"Speaker {current_speaker}"
+                speaker=speaker_label
             ))
-            
-            last_end_time = seg['end']
         
         # Get duration from last segment
         duration = result['segments'][-1]['end'] if result['segments'] else 0.0
