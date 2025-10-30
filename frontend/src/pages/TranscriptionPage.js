@@ -29,40 +29,10 @@ const TranscriptionPage = ({ user, onLogout }) => {
     fetchData();
   }, [id]);
 
-  // Group consecutive segments by speaker
-  const groupedSegments = useMemo(() => {
+  // DON'T group segments - show each one individually for easy editing
+  const displaySegments = React.useMemo(() => {
     if (!transcription) return [];
-    
-    const groups = [];
-    let currentGroup = null;
-    
-    transcription.segments.forEach((segment) => {
-      if (!currentGroup || currentGroup.speaker !== segment.speaker) {
-        // Start new group
-        if (currentGroup) {
-          groups.push(currentGroup);
-        }
-        currentGroup = {
-          id: segment.id,
-          speaker: segment.speaker,
-          start: segment.start,
-          end: segment.end,
-          text: segment.text,
-          segments: [segment]
-        };
-      } else {
-        // Add to current group
-        currentGroup.text += ' ' + segment.text;
-        currentGroup.end = segment.end;
-        currentGroup.segments.push(segment);
-      }
-    });
-    
-    if (currentGroup) {
-      groups.push(currentGroup);
-    }
-    
-    return groups;
+    return transcription.segments;
   }, [transcription]);
 
   useEffect(() => {
