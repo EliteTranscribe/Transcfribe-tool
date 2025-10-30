@@ -11,6 +11,8 @@ const DashboardPage = ({ user, onLogout }) => {
   const [transcriptions, setTranscriptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState(0);
+  const [uploadStatus, setUploadStatus] = useState('');
   const fileInputRef = useRef(null);
   const navigate = useNavigate();
 
