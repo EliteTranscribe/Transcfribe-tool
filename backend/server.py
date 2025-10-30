@@ -37,9 +37,6 @@ security = HTTPBearer()
 
 # Whisper model (lazy loaded)
 whisper_model = None
-whisperx_model = None
-device = "cuda" if torch.cuda.is_available() else "cpu"
-compute_type = "float16" if device == "cuda" else "int8"
 
 def get_whisper_model():
     global whisper_model
@@ -48,14 +45,6 @@ def get_whisper_model():
         whisper_model = whisper.load_model("base")
         logging.info("Whisper model loaded")
     return whisper_model
-
-def get_whisperx_model():
-    global whisperx_model
-    if whisperx_model is None:
-        logging.info(f"Loading WhisperX model on {device}...")
-        whisperx_model = whisperx.load_model("base", device, compute_type=compute_type)
-        logging.info("WhisperX model loaded")
-    return whisperx_model
 
 # Create the main app without a prefix
 app = FastAPI()
