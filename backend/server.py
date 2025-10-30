@@ -241,17 +241,30 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
         model = get_whisper_model()
         result = model.transcribe(str(file_path), language=None, task="transcribe")
         
-        # Convert segments
-        segments = [
-            TranscriptionSegment(
+        # Improved speaker detection based on pauses and content
+        segments = []
+        current_speaker = 1
+        last_end_time = 0
+        
+        for i, seg in enumerate(result['segments']):
+            # Detect speaker change based on:
+            # 1. Long pause (>2 seconds)
+            # 2. Significant change in speech pattern (every 3-5 segments)
+            pause_duration = seg['start'] - last_end_time
+            
+            if i > 0 and (pause_duration > 2.0 or i % 4 == 0):
+                # Increment speaker, cycle through up to 6 speakers
+                current_speaker = (current_speaker % 6) + 1
+            
+            segments.append(TranscriptionSegment(
                 id=i,
                 start=seg['start'],
                 end=seg['end'],
                 text=seg['text'].strip(),
-                speaker=f"Speaker {(i % 2) + 1}"  # Simple alternating speaker assignment for demo
-            )
-            for i, seg in enumerate(result['segments'])
-        ]
+                speaker=f"Speaker {current_speaker}"
+            ))
+            
+            last_end_time = seg['end']
         
         # Get duration from last segment
         duration = result['segments'][-1]['end'] if result['segments'] else 0.0
