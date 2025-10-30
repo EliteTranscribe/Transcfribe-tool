@@ -447,9 +447,14 @@ const TranscriptionPage = ({ user, onLogout }) => {
                         </div>
                       )}
                       <button
+                        type="button"
                         data-testid={`timestamp-${segment.id}`}
-                        onClick={() => seekToTime(segment.start)}
-                        className="text-xs font-medium text-gray-500 hover:text-indigo-600 hover:underline transition bg-white px-2 py-1 rounded border border-gray-200"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          console.log('Timestamp clicked:', segment.start);
+                          seekToTime(segment.start);
+                        }}
+                        className="text-xs font-medium text-gray-500 hover:text-indigo-600 hover:underline transition bg-white px-2 py-1 rounded border border-gray-200 cursor-pointer"
                       >
                         {formatTime(segment.start)}
                       </button>
