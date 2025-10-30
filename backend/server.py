@@ -243,20 +243,19 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
         model = get_whisper_model()
         result = model.transcribe(str(file_path), language=None, task="transcribe")
         
-        # Improved speaker detection based on pauses and content
+        # Conservative speaker detection - assume single speaker by default
+        # Only split speakers on very long pauses (>3 seconds)
         segments = []
         current_speaker = 1
         last_end_time = 0
         
         for i, seg in enumerate(result['segments']):
-            # Detect speaker change based on:
-            # 1. Long pause (>2 seconds)
-            # 2. Significant change in speech pattern (every 3-5 segments)
+            # Only change speaker on very significant pauses (3+ seconds)
             pause_duration = seg['start'] - last_end_time
             
-            if i > 0 and (pause_duration > 2.0 or i % 4 == 0):
-                # Increment speaker, cycle through up to 6 speakers
-                current_speaker = (current_speaker % 6) + 1
+            if i > 0 and pause_duration > 3.0:
+                # Increment speaker, cycle through speakers
+                current_speaker = (current_speaker % 10) + 1
             
             segments.append(TranscriptionSegment(
                 id=i,
