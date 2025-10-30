@@ -143,6 +143,28 @@ const TranscriptionPage = ({ user, onLogout }) => {
     }
   };
 
+  const handleMergeAllSpeakers = async () => {
+    if (!window.confirm('Merge all speakers into Speaker 1? This will treat the entire transcription as a single speaker.')) {
+      return;
+    }
+
+    try {
+      // Update all segments to Speaker 1
+      for (const segment of transcription.segments) {
+        await axios.put(`${API}/transcriptions/${id}/speaker`, {
+          segment_id: segment.id,
+          speaker: 'Speaker 1',
+        });
+      }
+      
+      // Refresh the page
+      await fetchData();
+      toast.success('All speakers merged into Speaker 1');
+    } catch (error) {
+      toast.error('Failed to merge speakers');
+    }
+  };
+
   const handleUpdateSpeaker = async (segmentId) => {
     if (!speakerName.trim()) return;
 
