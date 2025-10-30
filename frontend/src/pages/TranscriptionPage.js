@@ -129,6 +129,20 @@ const TranscriptionPage = ({ user, onLogout }) => {
     }
   };
 
+  const handleDeleteTranscription = async () => {
+    if (!window.confirm('Are you sure you want to delete this transcription? This action cannot be undone.')) {
+      return;
+    }
+
+    try {
+      await axios.delete(`${API}/transcriptions/${id}`);
+      toast.success('Transcription deleted');
+      navigate('/');
+    } catch (error) {
+      toast.error('Failed to delete transcription');
+    }
+  };
+
   const handleUpdateSpeaker = async (segmentId) => {
     if (!speakerName.trim()) return;
 
