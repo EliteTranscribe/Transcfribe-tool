@@ -66,9 +66,22 @@ const TranscriptionPage = ({ user, onLogout }) => {
   };
 
   const seekToTime = (time) => {
+    console.log('Seeking to time:', time, 'seconds');
     if (videoRef.current) {
-      videoRef.current.currentTime = time;
-      videoRef.current.play();
+      console.log('Video/Audio element found:', videoRef.current);
+      try {
+        videoRef.current.currentTime = time;
+        console.log('Current time set to:', videoRef.current.currentTime);
+        videoRef.current.play().then(() => {
+          console.log('Playback started successfully');
+        }).catch((error) => {
+          console.error('Play failed:', error);
+        });
+      } catch (error) {
+        console.error('Seek failed:', error);
+      }
+    } else {
+      console.error('Video/Audio ref is null');
     }
   };
 
