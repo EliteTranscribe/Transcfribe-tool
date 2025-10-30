@@ -243,19 +243,19 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
         model = get_whisper_model()
         result = model.transcribe(str(file_path), language=None, task="transcribe")
         
-        # Conservative speaker detection - assume single speaker by default
-        # Only split speakers on very long pauses (>3 seconds)
+        # Very conservative speaker detection - defaults to single speaker
+        # Only splits on extremely long pauses (5+ seconds) which likely indicates speaker change
         segments = []
         current_speaker = 1
         last_end_time = 0
         
         for i, seg in enumerate(result['segments']):
-            # Only change speaker on very significant pauses (3+ seconds)
+            # Only change speaker on extremely significant pauses (5+ seconds)
+            # This ensures single speaker by default unless there's clear evidence
             pause_duration = seg['start'] - last_end_time
             
-            if i > 0 and pause_duration > 3.0:
-                # Increment speaker, cycle through speakers
-                current_speaker = (current_speaker % 10) + 1
+            if i > 0 and pause_duration > 5.0:
+                current_speaker += 1
             
             segments.append(TranscriptionSegment(
                 id=i,
