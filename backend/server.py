@@ -289,6 +289,11 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
         # Get duration
         duration = transcript.audio_duration / 1000.0 if transcript.audio_duration else 0.0
         
+        # Get language code safely
+        language_code = 'en'  # Default to English
+        if hasattr(transcript, 'language_code') and transcript.language_code:
+            language_code = transcript.language_code
+        
         # Create transcription record
         file_url = f"/uploads/{file_id}{file_ext}"
         transcription = Transcription(
@@ -297,7 +302,7 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
             file_path=str(file_path),
             file_url=file_url,
             duration=duration,
-            language=transcript.language_code or 'en',
+            language=language_code,
             full_text=transcript.text,
             segments=[seg.model_dump() for seg in segments]
         )
