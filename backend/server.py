@@ -39,7 +39,9 @@ security = HTTPBearer()
 
 # Whisper model (lazy loaded)
 whisper_model = None
-diarization_pipeline = None
+whisperx_model = None
+device = "cuda" if torch.cuda.is_available() else "cpu"
+compute_type = "float16" if device == "cuda" else "int8"
 
 def get_whisper_model():
     global whisper_model
@@ -49,25 +51,13 @@ def get_whisper_model():
         logging.info("Whisper model loaded")
     return whisper_model
 
-def get_diarization_pipeline():
-    global diarization_pipeline
-    if diarization_pipeline is None:
-        logging.info("Loading speaker diarization model...")
-        try:
-            # Using pyannote's speaker diarization model
-            diarization_pipeline = Pipeline.from_pretrained(
-                "pyannote/speaker-diarization-3.1",
-                use_auth_token=os.environ.get('HF_TOKEN')
-            )
-            # Move to GPU if available
-            if torch.cuda.is_available():
-                diarization_pipeline.to(torch.device("cuda"))
-            logging.info("Diarization model loaded successfully")
-        except Exception as e:
-            logging.error(f"Could not load diarization model: {e}")
-            logging.info("Will use fallback speaker detection")
-            diarization_pipeline = None
-    return diarization_pipeline
+def get_whisperx_model():
+    global whisperx_model
+    if whisperx_model is None:
+        logging.info(f"Loading WhisperX model on {device}...")
+        whisperx_model = whisperx.load_model("base", device, compute_type=compute_type)
+        logging.info("WhisperX model loaded")
+    return whisperx_model
 
 # Create the main app without a prefix
 app = FastAPI()
