@@ -280,6 +280,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
             </div>
           </div>
           <Button
+            type="button"
             data-testid="delete-transcription-button"
             variant="ghost"
             onClick={handleDeleteTranscription}
