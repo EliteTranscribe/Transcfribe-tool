@@ -49,8 +49,15 @@ def get_whisper_model():
 # Create the main app without a prefix
 app = FastAPI()
 
-# Mount uploads directory for serving media files
-app.mount("/uploads", StaticFiles(directory=str(UPLOADS_DIR)), name="uploads")
+# Mount uploads directory for serving media files with proper headers
+class StaticFilesWithHeaders(StaticFiles):
+    async def get_response(self, path: str, scope):
+        response = await super().get_response(path, scope)
+        response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
+        response.headers["Cross-Origin-Embedder-Policy"] = "unsafe-none"
+        return response
+
+app.mount("/uploads", StaticFilesWithHeaders(directory=str(UPLOADS_DIR)), name="uploads")
 
 # Create a router with the /api prefix
 api_router = APIRouter(prefix="/api")
