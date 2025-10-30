@@ -203,12 +203,14 @@ const DashboardPage = ({ user, onLogout }) => {
               {transcriptions.map((transcription) => (
                 <Card
                   key={transcription.id}
-                  className="p-6 hover:shadow-lg transition cursor-pointer group"
-                  onClick={() => navigate(`/transcription/${transcription.id}`)}
+                  className="p-6 hover:shadow-lg transition group"
                   data-testid={`transcription-card-${transcription.id}`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
+                  <div className="flex items-center justify-between gap-4">
+                    <div 
+                      className="flex-1 cursor-pointer"
+                      onClick={() => navigate(`/transcription/${transcription.id}`)}
+                    >
                       <h3 className="text-lg font-semibold text-gray-900 mb-2 group-hover:text-indigo-600 transition">
                         {transcription.filename}
                       </h3>
@@ -226,20 +228,14 @@ const DashboardPage = ({ user, onLogout }) => {
                         {transcription.full_text}
                       </p>
                     </div>
-                    <Button
+                    <button
                       type="button"
                       data-testid={`delete-button-${transcription.id}`}
-                      variant="ghost"
-                      size="icon"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        handleDelete(transcription.id);
-                      }}
-                      className="text-gray-400 hover:text-red-600 hover:bg-red-50 shrink-0"
+                      onClick={() => handleDelete(transcription.id)}
+                      className="shrink-0 p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
                     >
                       <Trash2 className="w-5 h-5" />
-                    </Button>
+                    </button>
                   </div>
                 </Card>
               ))}
