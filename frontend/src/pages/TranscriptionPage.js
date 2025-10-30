@@ -392,7 +392,18 @@ const TranscriptionPage = ({ user, onLogout }) => {
 
             {/* Transcription */}
             <Card className="p-6" data-testid="transcription-panel">
-              <h2 className="text-xl font-semibold text-gray-900 mb-4">Transcription</h2>
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-xl font-semibold text-gray-900">Transcription</h2>
+                <Button
+                  data-testid="merge-speakers-button"
+                  variant="outline"
+                  size="sm"
+                  onClick={handleMergeAllSpeakers}
+                  className="text-sm"
+                >
+                  Merge All to Single Speaker
+                </Button>
+              </div>
               <div className="space-y-6" onMouseUp={handleTextSelection}>
                 {groupedSegments.map((group) => (
                   <div
