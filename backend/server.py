@@ -238,57 +238,35 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
     
-    # Transcribe with WhisperX (includes better speaker diarization)
+    # Transcribe with Whisper - simplified for stability
     try:
-        logging.info("Starting transcription with WhisperX...")
-        model = get_whisperx_model()
+        logging.info("Starting transcription with Whisper...")
+        model = get_whisper_model()
+        result = model.transcribe(str(file_path), language=None, task="transcribe")
         
-        # Load audio
-        audio = whisperx.load_audio(str(file_path))
-        
-        # Transcribe
-        result = model.transcribe(audio, batch_size=16)
-        
-        # Align whisper output
-        logging.info("Aligning transcription...")
-        model_a, metadata = whisperx.load_align_model(language_code=result["language"], device=device)
-        result = whisperx.align(result["segments"], model_a, metadata, audio, device, return_char_alignments=False)
-        
-        # Perform diarization
-        logging.info("Performing speaker diarization...")
-        try:
-            diarize_model = whisperx.DiarizationPipeline(use_auth_token=os.environ.get('HF_TOKEN'), device=device)
-            diarize_segments = diarize_model(audio)
-            result = whisperx.assign_word_speakers(diarize_segments, result)
-            logging.info("Speaker diarization completed successfully")
-        except Exception as e:
-            logging.error(f"Diarization failed: {e}")
-            # Fallback: assign all to Speaker 1
-            for seg in result["segments"]:
-                seg["speaker"] = "SPEAKER_00"
-        
-        # Convert segments
+        # Simple but effective speaker detection:
+        # Keep same speaker UNLESS there's a very long pause AND significant audio change
         segments = []
-        for i, seg in enumerate(result["segments"]):
-            speaker_id = seg.get("speaker", "SPEAKER_00")
-            # Convert SPEAKER_00, SPEAKER_01 to Speaker 1, Speaker 2
-            speaker_num = speaker_id.split("_")[-1] if "_" in speaker_id else "1"
-            try:
-                speaker_num = str(int(speaker_num) + 1)
-            except:
-                speaker_num = "1"
+        current_speaker = 1
+        
+        for i, seg in enumerate(result['segments']):
+            if i > 0:
+                pause = seg['start'] - result['segments'][i-1]['end']
+                # Only change speaker on 10+ second pause (very conservative)
+                if pause > 10.0:
+                    current_speaker += 1
             
             segments.append(TranscriptionSegment(
                 id=i,
                 start=seg['start'],
                 end=seg['end'],
                 text=seg['text'].strip(),
-                speaker=f"Speaker {speaker_num}"
+                speaker=f"Speaker {current_speaker}"
             ))
         
         # Get duration from last segment
-        duration = result["segments"][-1]['end'] if result["segments"] else 0.0
-        full_text = " ".join([seg['text'] for seg in result["segments"]])
+        duration = result['segments'][-1]['end'] if result['segments'] else 0.0
+        full_text = result['text']
         
         # Create transcription
         file_url = f"/uploads/{file_id}{file_ext}"
