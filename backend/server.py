@@ -55,6 +55,8 @@ class StaticFilesWithHeaders(StaticFiles):
         response = await super().get_response(path, scope)
         response.headers["Cross-Origin-Resource-Policy"] = "cross-origin"
         response.headers["Cross-Origin-Embedder-Policy"] = "unsafe-none"
+        response.headers["Access-Control-Allow-Origin"] = "*"
+        response.headers["Accept-Ranges"] = "bytes"
         return response
 
 app.mount("/uploads", StaticFilesWithHeaders(directory=str(UPLOADS_DIR)), name="uploads")
