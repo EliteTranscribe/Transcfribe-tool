@@ -30,7 +30,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
   }, [id]);
 
   // Group consecutive segments by speaker
-  const groupedSegments = React.useMemo(() => {
+  const groupedSegments = useMemo(() => {
     if (!transcription) return [];
     
     const groups = [];
