@@ -1,0 +1,386 @@
+import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
+import { useParams, useNavigate } from 'react-router-dom';
+import { API } from '../App';
+import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { Input } from '../components/ui/input';
+import { toast } from 'sonner';
+import { ArrowLeft, StickyNote, Trash2, Edit2, Save, Plus, Highlighter } from 'lucide-react';
+
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+
+const TranscriptionPage = ({ user, onLogout }) => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const videoRef = useRef(null);
+
+  const [transcription, setTranscription] = useState(null);
+  const [notes, setNotes] = useState([]);
+  const [annotations, setAnnotations] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [newNote, setNewNote] = useState('');
+  const [editingSpeaker, setEditingSpeaker] = useState(null);
+  const [speakerName, setSpeakerName] = useState('');
+  const [selectedText, setSelectedText] = useState(null);
+  const [currentTime, setCurrentTime] = useState(0);
+
+  useEffect(() => {
+    fetchData();
+  }, [id]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    const handleTimeUpdate = () => {
+      setCurrentTime(video.currentTime);
+    };
+
+    video.addEventListener('timeupdate', handleTimeUpdate);
+    return () => video.removeEventListener('timeupdate', handleTimeUpdate);
+  }, [transcription]);
+
+  const fetchData = async () => {
+    try {
+      const [transRes, notesRes, annotationsRes] = await Promise.all([
+        axios.get(`${API}/transcriptions/${id}`),
+        axios.get(`${API}/notes/${id}`),
+        axios.get(`${API}/annotations/${id}`),
+      ]);
+      setTranscription(transRes.data);
+      setNotes(notesRes.data);
+      setAnnotations(annotationsRes.data);
+    } catch (error) {
+      toast.error('Failed to load transcription');
+      navigate('/');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const seekToTime = (time) => {
+    if (videoRef.current) {
+      videoRef.current.currentTime = time;
+      videoRef.current.play();
+    }
+  };
+
+  const handleAddNote = async () => {
+    if (!newNote.trim()) return;
+
+    try {
+      const response = await axios.post(`${API}/notes`, {
+        transcription_id: id,
+        content: newNote,
+        timestamp: currentTime,
+      });
+      setNotes([...notes, response.data]);
+      setNewNote('');
+      toast.success('Note added');
+    } catch (error) {
+      toast.error('Failed to add note');
+    }
+  };
+
+  const handleDeleteNote = async (noteId) => {
+    try {
+      await axios.delete(`${API}/notes/${noteId}`);
+      setNotes(notes.filter((n) => n.id !== noteId));
+      toast.success('Note deleted');
+    } catch (error) {
+      toast.error('Failed to delete note');
+    }
+  };
+
+  const handleUpdateSpeaker = async (segmentId) => {
+    if (!speakerName.trim()) return;
+
+    try {
+      await axios.put(`${API}/transcriptions/${id}/speaker`, {
+        segment_id: segmentId,
+        speaker: speakerName,
+      });
+
+      // Update local state
+      const updatedTranscription = { ...transcription };
+      const segment = updatedTranscription.segments.find((s) => s.id === segmentId);
+      if (segment) {
+        segment.speaker = speakerName;
+      }
+      setTranscription(updatedTranscription);
+      setEditingSpeaker(null);
+      setSpeakerName('');
+      toast.success('Speaker updated');
+    } catch (error) {
+      toast.error('Failed to update speaker');
+    }
+  };
+
+  const handleTextSelection = () => {
+    const selection = window.getSelection();
+    const text = selection.toString().trim();
+
+    if (text) {
+      setSelectedText({
+        text,
+        range: selection.getRangeAt(0),
+      });
+    }
+  };
+
+  const handleHighlight = async () => {
+    if (!selectedText) return;
+
+    // Find which segment contains the selected text
+    const segment = transcription.segments.find((s) => s.text.includes(selectedText.text));
+    if (!segment) {
+      toast.error('Could not find segment');
+      return;
+    }
+
+    try {
+      const response = await axios.post(`${API}/annotations`, {
+        transcription_id: id,
+        segment_id: segment.id,
+        text: selectedText.text,
+        start_offset: 0,
+        end_offset: selectedText.text.length,
+        color: '#fbbf24',
+      });
+      setAnnotations([...annotations, response.data]);
+      toast.success('Text highlighted');
+      setSelectedText(null);
+      window.getSelection().removeAllRanges();
+    } catch (error) {
+      toast.error('Failed to highlight text');
+    }
+  };
+
+  const formatTime = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const isSegmentActive = (segment) => {
+    return currentTime >= segment.start && currentTime <= segment.end;
+  };
+
+  const isTextHighlighted = (segmentId, text) => {
+    return annotations.some((a) => a.segment_id === segmentId && a.text === text);
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-900">
+        <div className="text-white text-xl">Loading...</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50" data-testid="transcription-page">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Button
+              data-testid="back-button"
+              variant="ghost"
+              onClick={() => navigate('/')}
+              className="flex items-center gap-2"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Back
+            </Button>
+            <div>
+              <h1 className="text-xl font-bold text-gray-900">{transcription.filename}</h1>
+              <p className="text-sm text-gray-600">
+                {formatTime(transcription.duration)} • {transcription.language.toUpperCase()}
+              </p>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="grid grid-cols-12 gap-6">
+          {/* Notes Column - Left */}
+          <div className="col-span-12 lg:col-span-3 space-y-4">
+            <Card className="p-4 sticky top-24" data-testid="notes-panel">
+              <div className="flex items-center gap-2 mb-4">
+                <StickyNote className="w-5 h-5 text-indigo-600" />
+                <h2 className="text-lg font-semibold text-gray-900">Notes</h2>
+              </div>
+
+              {/* Add Note */}
+              <div className="space-y-2 mb-4">
+                <Input
+                  data-testid="new-note-input"
+                  placeholder="Add a note..."
+                  value={newNote}
+                  onChange={(e) => setNewNote(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleAddNote()}
+                />
+                <Button
+                  data-testid="add-note-button"
+                  onClick={handleAddNote}
+                  className="w-full bg-indigo-600 hover:bg-indigo-700 text-white"
+                  size="sm"
+                >
+                  <Plus className="w-4 h-4 mr-2" />
+                  Add Note
+                </Button>
+              </div>
+
+              {/* Notes List */}
+              <div className="space-y-2 max-h-[calc(100vh-350px)] overflow-y-auto">
+                {notes.length === 0 ? (
+                  <p className="text-sm text-gray-500 text-center py-4">No notes yet</p>
+                ) : (
+                  notes.map((note) => (
+                    <div
+                      key={note.id}
+                      data-testid={`note-${note.id}`}
+                      className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg group hover:shadow-md transition"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="text-sm text-gray-700 flex-1">{note.content}</p>
+                        <Button
+                          data-testid={`delete-note-${note.id}`}
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 opacity-0 group-hover:opacity-100 transition"
+                          onClick={() => handleDeleteNote(note.id)}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </Button>
+                      </div>
+                      {note.timestamp && (
+                        <button
+                          onClick={() => seekToTime(note.timestamp)}
+                          className="text-xs text-indigo-600 hover:underline mt-1"
+                        >
+                          {formatTime(note.timestamp)}
+                        </button>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </Card>
+          </div>
+
+          {/* Main Content - Center & Right */}
+          <div className="col-span-12 lg:col-span-9 space-y-6">
+            {/* Media Player */}
+            <Card className="p-6 bg-gradient-to-br from-slate-900 to-slate-800" data-testid="media-player">
+              {transcription.file_url.match(/\.(mp4|mov|avi|mkv)$/i) ? (
+                <video
+                  ref={videoRef}
+                  src={`${BACKEND_URL}${transcription.file_url}`}
+                  controls
+                  className="w-full rounded-lg"
+                  data-testid="video-player"
+                />
+              ) : (
+                <audio
+                  ref={videoRef}
+                  src={`${BACKEND_URL}${transcription.file_url}`}
+                  controls
+                  className="w-full"
+                  data-testid="audio-player"
+                />
+              )}
+            </Card>
+
+            {/* Highlight Button */}
+            {selectedText && (
+              <div className="flex justify-center">
+                <Button
+                  data-testid="highlight-button"
+                  onClick={handleHighlight}
+                  className="bg-yellow-500 hover:bg-yellow-600 text-white"
+                >
+                  <Highlighter className="w-4 h-4 mr-2" />
+                  Highlight Selected Text
+                </Button>
+              </div>
+            )}
+
+            {/* Transcription */}
+            <Card className="p-6" data-testid="transcription-panel">
+              <h2 className="text-xl font-semibold text-gray-900 mb-4">Transcription</h2>
+              <div className="space-y-4" onMouseUp={handleTextSelection}>
+                {transcription.segments.map((segment) => (
+                  <div
+                    key={segment.id}
+                    data-testid={`segment-${segment.id}`}
+                    className={`p-4 rounded-lg transcript-segment ${
+                      isSegmentActive(segment) ? 'active' : ''
+                    }`}
+                  >
+                    <div className="flex items-center gap-3 mb-2">
+                      {editingSpeaker === segment.id ? (
+                        <div className="flex items-center gap-2">
+                          <Input
+                            data-testid={`speaker-input-${segment.id}`}
+                            value={speakerName}
+                            onChange={(e) => setSpeakerName(e.target.value)}
+                            placeholder="Speaker name"
+                            className="w-32 h-8"
+                            autoFocus
+                          />
+                          <Button
+                            data-testid={`save-speaker-${segment.id}`}
+                            size="sm"
+                            onClick={() => handleUpdateSpeaker(segment.id)}
+                          >
+                            <Save className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-indigo-600">{segment.speaker}</span>
+                          <Button
+                            data-testid={`edit-speaker-${segment.id}`}
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => {
+                              setEditingSpeaker(segment.id);
+                              setSpeakerName(segment.speaker);
+                            }}
+                          >
+                            <Edit2 className="w-3 h-3" />
+                          </Button>
+                        </div>
+                      )}
+                      <button
+                        data-testid={`timestamp-${segment.id}`}
+                        onClick={() => seekToTime(segment.start)}
+                        className="text-sm text-gray-500 hover:text-indigo-600 hover:underline transition"
+                      >
+                        {formatTime(segment.start)}
+                      </button>
+                    </div>
+                    <p
+                      className={`text-gray-700 leading-relaxed ${
+                        isTextHighlighted(segment.id, segment.text) ? 'highlight' : ''
+                      }`}
+                    >
+                      {segment.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default TranscriptionPage;

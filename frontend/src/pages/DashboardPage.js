@@ -1,0 +1,201 @@
+import React, { useState, useEffect, useRef } from 'react';
+import axios from 'axios';
+import { useNavigate } from 'react-router-dom';
+import { API } from '../App';
+import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { toast } from 'sonner';
+import { Upload, FileAudio, Clock, Trash2, LogOut, Loader2 } from 'lucide-react';
+
+const DashboardPage = ({ user, onLogout }) => {
+  const [transcriptions, setTranscriptions] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef(null);
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    fetchTranscriptions();
+  }, []);
+
+  const fetchTranscriptions = async () => {
+    try {
+      const response = await axios.get(`${API}/transcriptions`);
+      setTranscriptions(response.data);
+    } catch (error) {
+      toast.error('Failed to load transcriptions');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleFileUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    setUploading(true);
+    try {
+      const response = await axios.post(`${API}/transcriptions/upload`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      toast.success('File uploaded and transcribed successfully!');
+      navigate(`/transcription/${response.data.transcription_id}`);
+    } catch (error) {
+      toast.error(error.response?.data?.detail || 'Upload failed');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDelete = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this transcription?')) return;
+
+    try {
+      await axios.delete(`${API}/transcriptions/${id}`);
+      setTranscriptions(transcriptions.filter((t) => t.id !== id));
+      toast.success('Transcription deleted');
+    } catch (error) {
+      toast.error('Failed to delete transcription');
+    }
+  };
+
+  const formatDuration = (seconds) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const formatDate = (dateString) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">TranscribeHub</h1>
+            <p className="text-sm text-gray-600">Welcome back, {user.username}</p>
+          </div>
+          <Button
+            data-testid="logout-button"
+            variant="ghost"
+            onClick={onLogout}
+            className="flex items-center gap-2 text-gray-600 hover:text-gray-900"
+          >
+            <LogOut className="w-4 h-4" />
+            Logout
+          </Button>
+        </div>
+      </header>
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {/* Upload Section */}
+        <Card className="p-8 mb-8 bg-gradient-to-br from-indigo-500 to-purple-600 border-0 shadow-xl">
+          <div className="text-center text-white space-y-4">
+            <div className="flex justify-center">
+              <div className="p-4 bg-white/20 rounded-full backdrop-blur-sm">
+                <Upload className="w-12 h-12" />
+              </div>
+            </div>
+            <h2 className="text-3xl font-bold">Upload Audio or Video</h2>
+            <p className="text-indigo-100 text-lg">Support for MP3, MP4, M4A, AIFF, WAV, and more</p>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*,video/*,.mp3,.mp4,.m4a,.aiff,.wav,.aif,.flac,.ogg"
+              onChange={handleFileUpload}
+              className="hidden"
+              data-testid="file-input"
+            />
+            <Button
+              data-testid="upload-button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="bg-white text-indigo-600 hover:bg-indigo-50 px-8 py-6 text-lg font-semibold rounded-xl shadow-lg"
+            >
+              {uploading ? (
+                <>
+                  <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                  Transcribing...
+                </>
+              ) : (
+                'Choose File'
+              )}
+            </Button>
+          </div>
+        </Card>
+
+        {/* Transcriptions List */}
+        <div className="space-y-4">
+          <h2 className="text-2xl font-bold text-gray-900">Your Transcriptions</h2>
+
+          {loading ? (
+            <div className="text-center py-12">
+              <Loader2 className="w-8 h-8 animate-spin mx-auto text-indigo-600" />
+            </div>
+          ) : transcriptions.length === 0 ? (
+            <Card className="p-12 text-center">
+              <FileAudio className="w-16 h-16 mx-auto text-gray-400 mb-4" />
+              <p className="text-gray-600 text-lg">No transcriptions yet. Upload your first file!</p>
+            </Card>
+          ) : (
+            <div className="grid gap-4" data-testid="transcriptions-list">
+              {transcriptions.map((transcription) => (
+                <Card
+                  key={transcription.id}
+                  className="p-6 hover:shadow-lg transition cursor-pointer group"
+                  onClick={() => navigate(`/transcription/${transcription.id}`)}
+                  data-testid={`transcription-card-${transcription.id}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-gray-900 mb-2 group-hover:text-indigo-600 transition">
+                        {transcription.filename}
+                      </h3>
+                      <div className="flex items-center gap-4 text-sm text-gray-600">
+                        <div className="flex items-center gap-1">
+                          <Clock className="w-4 h-4" />
+                          {formatDuration(transcription.duration)}
+                        </div>
+                        <span>•</span>
+                        <span>{transcription.language.toUpperCase()}</span>
+                        <span>•</span>
+                        <span>{formatDate(transcription.created_at)}</span>
+                      </div>
+                      <p className="text-sm text-gray-500 mt-2 line-clamp-2">
+                        {transcription.full_text}
+                      </p>
+                    </div>
+                    <Button
+                      data-testid={`delete-button-${transcription.id}`}
+                      variant="ghost"
+                      size="icon"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleDelete(transcription.id);
+                      }}
+                      className="text-gray-400 hover:text-red-600 hover:bg-red-50"
+                    >
+                      <Trash2 className="w-5 h-5" />
+                    </Button>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default DashboardPage;
