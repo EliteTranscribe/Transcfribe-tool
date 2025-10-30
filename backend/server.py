@@ -51,6 +51,9 @@ def get_whisper_model():
 # Create the main app without a prefix
 app = FastAPI()
 
+# Create a router with the /api prefix
+api_router = APIRouter(prefix="/api")
+
 # Mount uploads directory for serving media files with proper headers
 class StaticFilesWithHeaders(StaticFiles):
     async def get_response(self, path: str, scope):
@@ -61,10 +64,8 @@ class StaticFilesWithHeaders(StaticFiles):
         response.headers["Accept-Ranges"] = "bytes"
         return response
 
-app.mount("/uploads", StaticFilesWithHeaders(directory=str(UPLOADS_DIR)), name="uploads")
-
-# Create a router with the /api prefix
-api_router = APIRouter(prefix="/api")
+# Mount uploads at /api/uploads so it's accessible through the backend
+app.mount("/api/uploads", StaticFilesWithHeaders(directory=str(UPLOADS_DIR)), name="uploads")
 
 # ============ Models ============
 
