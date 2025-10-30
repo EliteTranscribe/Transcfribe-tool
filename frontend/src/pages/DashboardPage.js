@@ -227,6 +227,7 @@ const DashboardPage = ({ user, onLogout }) => {
                       </p>
                     </div>
                     <Button
+                      type="button"
                       data-testid={`delete-button-${transcription.id}`}
                       variant="ghost"
                       size="icon"
