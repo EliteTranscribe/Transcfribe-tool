@@ -223,10 +223,11 @@ const DashboardPage = ({ user, onLogout }) => {
                       variant="ghost"
                       size="icon"
                       onClick={(e) => {
+                        e.preventDefault();
                         e.stopPropagation();
                         handleDelete(transcription.id);
                       }}
-                      className="text-gray-400 hover:text-red-600 hover:bg-red-50"
+                      className="text-gray-400 hover:text-red-600 hover:bg-red-50 shrink-0"
                     >
                       <Trash2 className="w-5 h-5" />
                     </Button>
