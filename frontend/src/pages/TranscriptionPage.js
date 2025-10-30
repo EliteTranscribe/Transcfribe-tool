@@ -348,45 +348,50 @@ const TranscriptionPage = ({ user, onLogout }) => {
             {/* Transcription */}
             <Card className="p-6" data-testid="transcription-panel">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Transcription</h2>
-              <div className="space-y-4" onMouseUp={handleTextSelection}>
-                {transcription.segments.map((segment) => (
+              <div className="space-y-6" onMouseUp={handleTextSelection}>
+                {groupedSegments.map((group) => (
                   <div
-                    key={segment.id}
-                    data-testid={`segment-${segment.id}`}
-                    className={`p-4 rounded-lg transcript-segment ${
-                      isSegmentActive(segment) ? 'active' : ''
+                    key={group.id}
+                    data-testid={`segment-${group.id}`}
+                    className={`p-4 rounded-lg transcript-segment border-l-4 ${
+                      isSegmentActive(group) ? 'active border-indigo-600' : 'border-gray-200'
                     }`}
                   >
-                    <div className="flex items-center gap-3 mb-2">
-                      {editingSpeaker === segment.id ? (
+                    <div className="flex items-center gap-3 mb-3">
+                      {editingSpeaker === group.id ? (
                         <div className="flex items-center gap-2">
                           <Input
-                            data-testid={`speaker-input-${segment.id}`}
+                            data-testid={`speaker-input-${group.id}`}
                             value={speakerName}
                             onChange={(e) => setSpeakerName(e.target.value)}
                             placeholder="Speaker name"
-                            className="w-32 h-8"
+                            className="w-40 h-8"
                             autoFocus
                           />
                           <Button
-                            data-testid={`save-speaker-${segment.id}`}
+                            data-testid={`save-speaker-${group.id}`}
                             size="sm"
-                            onClick={() => handleUpdateSpeaker(segment.id)}
+                            onClick={() => {
+                              // Update all segments in this group
+                              group.segments.forEach(seg => {
+                                handleUpdateSpeaker(seg.id);
+                              });
+                            }}
                           >
                             <Save className="w-3 h-3" />
                           </Button>
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-indigo-600">{segment.speaker}</span>
+                          <span className="font-bold text-lg text-indigo-600">{group.speaker}</span>
                           <Button
-                            data-testid={`edit-speaker-${segment.id}`}
+                            data-testid={`edit-speaker-${group.id}`}
                             variant="ghost"
                             size="icon"
                             className="h-6 w-6"
                             onClick={() => {
-                              setEditingSpeaker(segment.id);
-                              setSpeakerName(segment.speaker);
+                              setEditingSpeaker(group.id);
+                              setSpeakerName(group.speaker);
                             }}
                           >
                             <Edit2 className="w-3 h-3" />
@@ -394,19 +399,19 @@ const TranscriptionPage = ({ user, onLogout }) => {
                         </div>
                       )}
                       <button
-                        data-testid={`timestamp-${segment.id}`}
-                        onClick={() => seekToTime(segment.start)}
-                        className="text-sm text-gray-500 hover:text-indigo-600 hover:underline transition"
+                        data-testid={`timestamp-${group.id}`}
+                        onClick={() => seekToTime(group.start)}
+                        className="text-sm font-medium text-gray-500 hover:text-indigo-600 hover:underline transition bg-gray-100 px-3 py-1 rounded"
                       >
-                        {formatTime(segment.start)}
+                        {formatTime(group.start)}
                       </button>
                     </div>
                     <p
-                      className={`text-gray-700 leading-relaxed ${
-                        isTextHighlighted(segment.id, segment.text) ? 'highlight' : ''
+                      className={`text-gray-700 leading-relaxed text-base ${
+                        isTextHighlighted(group.id, group.text) ? 'highlight' : ''
                       }`}
                     >
-                      {segment.text}
+                      {group.text}
                     </p>
                   </div>
                 ))}
