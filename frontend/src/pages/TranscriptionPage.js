@@ -251,6 +251,15 @@ const TranscriptionPage = ({ user, onLogout }) => {
               </p>
             </div>
           </div>
+          <Button
+            data-testid="delete-transcription-button"
+            variant="ghost"
+            onClick={handleDeleteTranscription}
+            className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+          >
+            <Trash2 className="w-4 h-4" />
+            Delete
+          </Button>
         </div>
       </header>
 
