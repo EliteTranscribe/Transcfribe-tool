@@ -11,8 +11,7 @@ from typing import List, Optional
 import uuid
 from datetime import datetime, timezone
 import shutil
-import whisper
-import tempfile
+import assemblyai as aai
 from passlib.context import CryptContext
 from jose import JWTError, jwt
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
