@@ -240,37 +240,56 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
     with open(file_path, "wb") as buffer:
         shutil.copyfileobj(file.file, buffer)
     
-    # Transcribe with Whisper - simplified for stability
+    # Transcribe with AssemblyAI (with speaker diarization)
     try:
-        logging.info("Starting transcription with Whisper...")
-        model = get_whisper_model()
-        result = model.transcribe(str(file_path), language=None, task="transcribe")
+        logging.info(f"Starting AssemblyAI transcription for {file.filename}")
         
-        # Simple but effective speaker detection:
-        # Keep same speaker UNLESS there's a very long pause AND significant audio change
+        # Configure transcription with speaker labels
+        config = aai.TranscriptionConfig(
+            speaker_labels=True,  # Enable speaker diarization
+            language_code="en"
+        )
+        
+        # Create transcriber and submit
+        transcriber = aai.Transcriber()
+        transcript = transcriber.transcribe(str(file_path), config=config)
+        
+        if transcript.status == aai.TranscriptStatus.error:
+            logging.error(f"Transcription failed: {transcript.error}")
+            raise HTTPException(status_code=500, detail=f"Transcription failed: {transcript.error}")
+        
+        logging.info(f"Transcription completed successfully")
+        
+        # Extract speaker-labeled utterances
         segments = []
-        current_speaker = 1
+        if transcript.utterances:
+            for i, utterance in enumerate(transcript.utterances):
+                # Convert speaker labels (A, B, C) to Speaker 1, Speaker 2, Speaker 3
+                speaker_label = utterance.speaker
+                speaker_num = ord(speaker_label) - ord('A') + 1
+                
+                segments.append(TranscriptionSegment(
+                    id=i,
+                    start=utterance.start / 1000.0,  # Convert ms to seconds
+                    end=utterance.end / 1000.0,
+                    text=utterance.text.strip(),
+                    speaker=f"Speaker {speaker_num}"
+                ))
+        else:
+            # Fallback if no utterances (shouldn't happen with speaker_labels=True)
+            for i, word in enumerate(transcript.words or []):
+                segments.append(TranscriptionSegment(
+                    id=i,
+                    start=word.start / 1000.0,
+                    end=word.end / 1000.0,
+                    text=word.text,
+                    speaker="Speaker 1"
+                ))
         
-        for i, seg in enumerate(result['segments']):
-            if i > 0:
-                pause = seg['start'] - result['segments'][i-1]['end']
-                # Only change speaker on 10+ second pause (very conservative)
-                if pause > 10.0:
-                    current_speaker += 1
-            
-            segments.append(TranscriptionSegment(
-                id=i,
-                start=seg['start'],
-                end=seg['end'],
-                text=seg['text'].strip(),
-                speaker=f"Speaker {current_speaker}"
-            ))
+        # Get duration
+        duration = transcript.audio_duration / 1000.0 if transcript.audio_duration else 0.0
         
-        # Get duration from last segment
-        duration = result['segments'][-1]['end'] if result['segments'] else 0.0
-        full_text = result['text']
-        
-        # Create transcription
+        # Create transcription record
         file_url = f"/uploads/{file_id}{file_ext}"
         transcription = Transcription(
             user_id=current_user['id'],
@@ -278,8 +297,8 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
             file_path=str(file_path),
             file_url=file_url,
             duration=duration,
-            language=result.get('language', 'unknown'),
-            full_text=full_text,
+            language=transcript.language_code or 'en',
+            full_text=transcript.text,
             segments=[seg.model_dump() for seg in segments]
         )
         
@@ -287,12 +306,15 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
         doc['created_at'] = doc['created_at'].isoformat()
         await db.transcriptions.insert_one(doc)
         
+        logging.info(f"Transcription saved to database with {len(segments)} segments")
+        
         return {"transcription_id": transcription.id, "message": "File uploaded and transcribed successfully"}
         
     except Exception as e:
         # Clean up file on error
         if file_path.exists():
             file_path.unlink()
+        logging.error(f"Transcription error: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Transcription failed: {str(e)}")
 
 @api_router.get("/transcriptions", response_model=List[Transcription])
