@@ -39,14 +39,32 @@ const DashboardPage = ({ user, onLogout }) => {
     formData.append('file', file);
 
     setUploading(true);
+    setUploadProgress(0);
+    setUploadStatus('Uploading file...');
+
     try {
       const response = await axios.post(`${API}/transcriptions/upload`, formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (progressEvent) => {
+          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          setUploadProgress(percentCompleted);
+          if (percentCompleted === 100) {
+            setUploadStatus('Processing audio...');
+          }
+        },
       });
+      
+      setUploadStatus('Transcribing with AI...');
       toast.success('File uploaded and transcribed successfully!');
-      navigate(`/transcription/${response.data.transcription_id}`);
+      
+      // Add a small delay to show the success message
+      setTimeout(() => {
+        navigate(`/transcription/${response.data.transcription_id}`);
+      }, 500);
     } catch (error) {
       toast.error(error.response?.data?.detail || 'Upload failed');
+      setUploadProgress(0);
+      setUploadStatus('');
     } finally {
       setUploading(false);
     }
