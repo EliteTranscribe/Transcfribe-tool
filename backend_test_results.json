@@ -1,0 +1,88 @@
+{
+  "summary": {
+    "total_tests": 13,
+    "passed_tests": 13,
+    "success_rate": 100.0,
+    "timestamp": "2025-10-30T03:03:19.039818"
+  },
+  "detailed_results": [
+    {
+      "test": "User Registration",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:11.363217"
+    },
+    {
+      "test": "User Registration for Login Test",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:11.631399"
+    },
+    {
+      "test": "User Login",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:11.895528"
+    },
+    {
+      "test": "Get Current User",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:11.935305"
+    },
+    {
+      "test": "File Upload and Transcription",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:18.603930"
+    },
+    {
+      "test": "Get Transcriptions List",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:18.690242"
+    },
+    {
+      "test": "Get Single Transcription",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:18.727933"
+    },
+    {
+      "test": "Update Speaker",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:18.808411"
+    },
+    {
+      "test": "Create Note",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:18.859535"
+    },
+    {
+      "test": "Get Notes",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:18.900208"
+    },
+    {
+      "test": "Create Annotation",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:18.956308"
+    },
+    {
+      "test": "Get Annotations",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:18.995877"
+    },
+    {
+      "test": "Delete Transcription",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-10-30T03:03:19.038959"
+    }
+  ]
+}
