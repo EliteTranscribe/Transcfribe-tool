@@ -312,7 +312,7 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
             file_url=file_url,
             duration=duration,
             language=result.get('language', 'unknown'),
-            full_text=result['text'],
+            full_text=full_text,
             segments=[seg.model_dump() for seg in segments]
         )
         
