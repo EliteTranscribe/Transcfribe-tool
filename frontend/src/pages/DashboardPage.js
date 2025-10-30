@@ -82,7 +82,7 @@ const DashboardPage = ({ user, onLogout }) => {
       <header className="bg-white shadow-sm border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">TranscribeHub</h1>
+            <h1 className="text-2xl font-bold text-gray-900">Elite TranscribeHub</h1>
             <p className="text-sm text-gray-600">Welcome back, {user.username}</p>
           </div>
           <Button
