@@ -34,6 +34,9 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'your-secret-key-change-in-production'
 ALGORITHM = "HS256"
 security = HTTPBearer()
 
+# AssemblyAI configuration
+aai.settings.api_key = os.environ.get('ASSEMBLYAI_API_KEY')
+
 # Whisper model (lazy loaded)
 whisper_model = None
 
