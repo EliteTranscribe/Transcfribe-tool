@@ -199,8 +199,8 @@ const TranscriptionPage = ({ user, onLogout }) => {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const isSegmentActive = (segment) => {
-    return currentTime >= segment.start && currentTime <= segment.end;
+  const isSegmentActive = (group) => {
+    return currentTime >= group.start && currentTime <= group.end;
   };
 
   const isTextHighlighted = (segmentId, text) => {
