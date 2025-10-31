@@ -365,29 +365,8 @@ const TranscriptionPage = ({ user, onLogout }) => {
             </Card>
           </div>
 
-          {/* Main Content - Center & Right */}
+          {/* Main Content - Right Side */}
           <div className="col-span-12 lg:col-span-9 space-y-6">
-            {/* Media Player */}
-            <Card className="p-6 bg-gradient-to-br from-slate-900 to-slate-800" data-testid="media-player">
-              {transcription.file_url.match(/\.(mp4|mov|avi|mkv)$/i) ? (
-                <video
-                  ref={videoRef}
-                  src={`${BACKEND_URL}${transcription.file_url}`}
-                  controls
-                  className="w-full rounded-lg"
-                  data-testid="video-player"
-                />
-              ) : (
-                <audio
-                  ref={videoRef}
-                  src={`${BACKEND_URL}${transcription.file_url}`}
-                  controls
-                  className="w-full"
-                  data-testid="audio-player"
-                />
-              )}
-            </Card>
-
             {/* Highlight Button */}
             {selectedText && (
               <div className="flex justify-center">
