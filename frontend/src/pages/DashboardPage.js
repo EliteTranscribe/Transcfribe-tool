@@ -93,73 +93,64 @@ const DashboardPage = ({ user, onLogout }) => {
 
   const handleDownload = async (id, format) => {
     console.log('Download started:', format, 'for ID:', id);
-    toast.info(`Preparing ${format.toUpperCase()} download...`);
+    toast.info(`Downloading ${format.toUpperCase()}...`);
     
     try {
       // Get the token
       const token = localStorage.getItem('token');
       
-      // Use fetch instead of axios for better download handling
+      // Create a temporary form to POST with auth
+      const form = document.createElement('form');
+      form.method = 'GET';
+      form.action = `${API}/transcriptions/${id}/download/${format}`;
+      form.target = '_blank'; // Open in new tab/window
+      form.style.display = 'none';
+      
+      // Add authorization as a temporary approach
+      // Note: We'll need to handle this differently for security
+      
+      document.body.appendChild(form);
+      
+      // Alternative: Use iframe approach
+      const iframe = document.createElement('iframe');
+      iframe.style.display = 'none';
+      iframe.src = `${API}/transcriptions/${id}/download/${format}`;
+      
+      // Add auth header via fetch and create blob URL
       const response = await fetch(`${API}/transcriptions/${id}/download/${format}`, {
-        method: 'GET',
         headers: {
           'Authorization': `Bearer ${token}`
         }
       });
       
-      if (!response.ok) {
-        throw new Error(`Download failed: ${response.statusText}`);
-      }
+      if (!response.ok) throw new Error('Download failed');
       
-      // Get the blob
       const blob = await response.blob();
-      console.log('Blob received, size:', blob.size);
+      const url = URL.createObjectURL(blob);
       
-      // Get filename from header
-      const contentDisposition = response.headers.get('content-disposition');
-      let filename = `transcription.${format}`;
-      if (contentDisposition) {
-        const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(contentDisposition);
-        if (matches && matches[1]) {
-          filename = matches[1].replace(/['"]/g, '');
-        }
-      }
+      // Force download using iframe
+      iframe.src = url;
+      document.body.appendChild(iframe);
       
-      console.log('Creating download for:', filename);
+      // Get filename
+      const disposition = response.headers.get('content-disposition');
+      const filename = disposition ? disposition.split('filename=')[1]?.replace(/"/g, '') : `transcript.${format}`;
       
-      // Create object URL and download
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.style.display = 'none';
-      a.href = url;
-      a.download = filename;
+      // Also try direct link download
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.click();
       
-      document.body.appendChild(a);
+      console.log('Download initiated for:', filename);
       
-      // Try multiple approaches to trigger download
-      a.click();
-      
-      // Also try simulating user interaction
-      const clickEvent = new MouseEvent('click', {
-        view: window,
-        bubbles: true,
-        cancelable: true
-      });
-      a.dispatchEvent(clickEvent);
-      
-      console.log('Download link clicked');
-      
-      // Cleanup after delay
       setTimeout(() => {
-        window.URL.revokeObjectURL(url);
-        if (a.parentNode) {
-          document.body.removeChild(a);
-        }
-      }, 250);
+        URL.revokeObjectURL(url);
+        if (iframe.parentNode) document.body.removeChild(iframe);
+        if (form.parentNode) document.body.removeChild(form);
+      }, 1000);
       
-      toast.success(`✅ ${filename} should be downloading! Check your Downloads folder.`, {
-        duration: 5000
-      });
+      toast.success(`${filename} is downloading!`);
       
     } catch (error) {
       console.error('Download error:', error);
