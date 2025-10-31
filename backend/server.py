@@ -466,8 +466,11 @@ async def download_txt(transcription_id: str, current_user: dict = Depends(get_c
     filename = transcription['filename'].rsplit('.', 1)[0] + '.txt'
     return Response(
         content=content,
-        media_type="text/plain",
-        headers={"Content-Disposition": f"attachment; filename={filename}"}
+        media_type="text/plain; charset=utf-8",
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Access-Control-Expose-Headers": "Content-Disposition"
+        }
     )
 
 @api_router.get("/transcriptions/{transcription_id}/download/docx")
