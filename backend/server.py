@@ -438,6 +438,145 @@ async def delete_transcription(transcription_id: str, current_user: dict = Depen
     
     return {"message": "Transcription deleted successfully"}
 
+# ============ Download Routes ============
+
+@api_router.get("/transcriptions/{transcription_id}/download/txt")
+async def download_txt(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    transcription = await db.transcriptions.find_one(
+        {"id": transcription_id, "user_id": current_user['id']},
+        {"_id": 0}
+    )
+    
+    if not transcription:
+        raise HTTPException(status_code=404, detail="Transcription not found")
+    
+    # Create text content
+    content = f"{transcription['filename']}\n"
+    content += f"Duration: {transcription['duration']:.2f} seconds\n"
+    content += f"Date: {transcription['created_at']}\n"
+    content += "=" * 60 + "\n\n"
+    
+    for segment in transcription['segments']:
+        mins = int(segment['start'] // 60)
+        secs = int(segment['start'] % 60)
+        timestamp = f"[{mins:02d}:{secs:02d}]"
+        content += f"{timestamp} {segment['speaker']}:\n{segment['text']}\n\n"
+    
+    # Return as downloadable file
+    filename = transcription['filename'].rsplit('.', 1)[0] + '.txt'
+    return Response(
+        content=content,
+        media_type="text/plain",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@api_router.get("/transcriptions/{transcription_id}/download/docx")
+async def download_docx(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    transcription = await db.transcriptions.find_one(
+        {"id": transcription_id, "user_id": current_user['id']},
+        {"_id": 0}
+    )
+    
+    if not transcription:
+        raise HTTPException(status_code=404, detail="Transcription not found")
+    
+    # Create Word document
+    doc = Document()
+    
+    # Add title
+    title = doc.add_heading(transcription['filename'], 0)
+    
+    # Add metadata
+    doc.add_paragraph(f"Duration: {transcription['duration']:.2f} seconds")
+    doc.add_paragraph(f"Date: {transcription['created_at']}")
+    doc.add_paragraph("")
+    
+    # Add transcription
+    for segment in transcription['segments']:
+        mins = int(segment['start'] // 60)
+        secs = int(segment['start'] % 60)
+        timestamp = f"[{mins:02d}:{secs:02d}]"
+        
+        # Speaker and timestamp
+        p = doc.add_paragraph()
+        speaker_run = p.add_run(f"{timestamp} {segment['speaker']}: ")
+        speaker_run.bold = True
+        speaker_run.font.color.rgb = RGBColor(79, 70, 229)  # Indigo color
+        
+        # Text
+        p.add_run(segment['text'])
+        doc.add_paragraph("")
+    
+    # Save to temporary file
+    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.docx')
+    doc.save(temp_file.name)
+    temp_file.close()
+    
+    filename = transcription['filename'].rsplit('.', 1)[0] + '.docx'
+    
+    return FileResponse(
+        path=temp_file.name,
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        filename=filename,
+        background=lambda: os.unlink(temp_file.name)
+    )
+
+@api_router.get("/transcriptions/{transcription_id}/download/pdf")
+async def download_pdf(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    transcription = await db.transcriptions.find_one(
+        {"id": transcription_id, "user_id": current_user['id']},
+        {"_id": 0}
+    )
+    
+    if not transcription:
+        raise HTTPException(status_code=404, detail="Transcription not found")
+    
+    # Create PDF
+    pdf = FPDF()
+    pdf.add_page()
+    pdf.set_auto_page_break(auto=True, margin=15)
+    
+    # Add title
+    pdf.set_font("Arial", "B", 16)
+    pdf.cell(0, 10, transcription['filename'], ln=True)
+    
+    # Add metadata
+    pdf.set_font("Arial", "", 10)
+    pdf.cell(0, 8, f"Duration: {transcription['duration']:.2f} seconds", ln=True)
+    pdf.cell(0, 8, f"Date: {transcription['created_at']}", ln=True)
+    pdf.ln(5)
+    
+    # Add transcription
+    for segment in transcription['segments']:
+        mins = int(segment['start'] // 60)
+        secs = int(segment['start'] % 60)
+        timestamp = f"[{mins:02d}:{secs:02d}]"
+        
+        # Speaker and timestamp
+        pdf.set_font("Arial", "B", 11)
+        pdf.set_text_color(79, 70, 229)  # Indigo color
+        pdf.multi_cell(0, 6, f"{timestamp} {segment['speaker']}:")
+        
+        # Text
+        pdf.set_font("Arial", "", 11)
+        pdf.set_text_color(0, 0, 0)
+        pdf.multi_cell(0, 6, segment['text'])
+        pdf.ln(3)
+    
+    # Save to temporary file
+    temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.pdf')
+    pdf.output(temp_file.name)
+    temp_file.close()
+    
+    filename = transcription['filename'].rsplit('.', 1)[0] + '.pdf'
+    
+    return FileResponse(
+        path=temp_file.name,
+        media_type="application/pdf",
+        filename=filename,
+        background=lambda: os.unlink(temp_file.name)
+    )
+
 # ============ Annotation Routes ============
 
 @api_router.post("/annotations", response_model=Annotation)
