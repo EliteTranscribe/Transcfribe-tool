@@ -96,65 +96,74 @@ const DashboardPage = ({ user, onLogout }) => {
     toast.info(`Preparing ${format.toUpperCase()} download...`);
     
     try {
-      const response = await axios.get(`${API}/transcriptions/${id}/download/${format}`, {
-        responseType: 'blob',
-        timeout: 60000 // 60 second timeout
+      // Get the token
+      const token = localStorage.getItem('token');
+      
+      // Use fetch instead of axios for better download handling
+      const response = await fetch(`${API}/transcriptions/${id}/download/${format}`, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${token}`
+        }
       });
       
-      console.log('Response received:', response);
-      console.log('Blob size:', response.data.size);
-      console.log('Content type:', response.headers['content-type']);
-      
-      // Ensure we have data
-      if (!response.data || response.data.size === 0) {
-        throw new Error('Empty file received');
+      if (!response.ok) {
+        throw new Error(`Download failed: ${response.statusText}`);
       }
       
-      // Create blob with correct MIME type
-      const mimeTypes = {
-        'txt': 'text/plain',
-        'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'pdf': 'application/pdf'
-      };
+      // Get the blob
+      const blob = await response.blob();
+      console.log('Blob received, size:', blob.size);
       
-      const blob = new Blob([response.data], { type: mimeTypes[format] });
-      const url = window.URL.createObjectURL(blob);
-      
-      // Get filename from Content-Disposition header
-      const contentDisposition = response.headers['content-disposition'];
+      // Get filename from header
+      const contentDisposition = response.headers.get('content-disposition');
       let filename = `transcription.${format}`;
       if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
-        if (filenameMatch && filenameMatch[1]) {
-          filename = filenameMatch[1].replace(/['"]/g, '');
+        const matches = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/.exec(contentDisposition);
+        if (matches && matches[1]) {
+          filename = matches[1].replace(/['"]/g, '');
         }
       }
       
-      console.log('Triggering download:', filename);
+      console.log('Creating download for:', filename);
       
-      // Create and trigger download
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = filename;
-      link.style.display = 'none';
+      // Create object URL and download
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.style.display = 'none';
+      a.href = url;
+      a.download = filename;
       
-      document.body.appendChild(link);
-      link.click();
+      document.body.appendChild(a);
       
-      // Cleanup after a delay
+      // Try multiple approaches to trigger download
+      a.click();
+      
+      // Also try simulating user interaction
+      const clickEvent = new MouseEvent('click', {
+        view: window,
+        bubbles: true,
+        cancelable: true
+      });
+      a.dispatchEvent(clickEvent);
+      
+      console.log('Download link clicked');
+      
+      // Cleanup after delay
       setTimeout(() => {
-        document.body.removeChild(link);
         window.URL.revokeObjectURL(url);
-      }, 100);
+        if (a.parentNode) {
+          document.body.removeChild(a);
+        }
+      }, 250);
       
-      console.log('Download triggered successfully');
-      toast.success(`✅ ${filename} downloaded! Check your Downloads folder.`, {
+      toast.success(`✅ ${filename} should be downloading! Check your Downloads folder.`, {
         duration: 5000
       });
+      
     } catch (error) {
-      console.error('Download failed:', error);
-      console.error('Error details:', error.response);
-      toast.error(`Failed to download ${format.toUpperCase()}: ${error.message}`);
+      console.error('Download error:', error);
+      toast.error(`Download failed: ${error.message}`);
     }
   };
 
