@@ -224,9 +224,6 @@ const DashboardPage = ({ user, onLogout }) => {
                         <span>•</span>
                         <span>{formatDate(transcription.created_at)}</span>
                       </div>
-                      <p className="text-sm text-gray-500 mt-2 line-clamp-2">
-                        {transcription.full_text}
-                      </p>
                     </div>
                     <button
                       type="button"
