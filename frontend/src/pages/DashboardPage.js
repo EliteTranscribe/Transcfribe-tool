@@ -135,12 +135,52 @@ const DashboardPage = ({ user, onLogout }) => {
   const handleCopyLink = (id) => {
     const url = `${window.location.origin}/transcription/${id}`;
     
-    navigator.clipboard.writeText(url).then(() => {
-      toast.success('Link copied to clipboard!');
-    }).catch((error) => {
-      console.error('Failed to copy:', error);
+    // Try modern clipboard API first
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => {
+        toast.success('Link copied to clipboard!');
+      }).catch((error) => {
+        console.error('Clipboard API failed:', error);
+        // Fallback to old method
+        fallbackCopyToClipboard(url);
+      });
+    } else {
+      // Use fallback for older browsers
+      fallbackCopyToClipboard(url);
+    }
+  };
+
+  const fallbackCopyToClipboard = (text) => {
+    const textArea = document.createElement('textarea');
+    textArea.value = text;
+    textArea.style.position = 'fixed';
+    textArea.style.top = '0';
+    textArea.style.left = '0';
+    textArea.style.width = '2em';
+    textArea.style.height = '2em';
+    textArea.style.padding = '0';
+    textArea.style.border = 'none';
+    textArea.style.outline = 'none';
+    textArea.style.boxShadow = 'none';
+    textArea.style.background = 'transparent';
+    
+    document.body.appendChild(textArea);
+    textArea.focus();
+    textArea.select();
+    
+    try {
+      const successful = document.execCommand('copy');
+      if (successful) {
+        toast.success('Link copied to clipboard!');
+      } else {
+        toast.error('Failed to copy link');
+      }
+    } catch (error) {
+      console.error('Fallback copy failed:', error);
       toast.error('Failed to copy link');
-    });
+    }
+    
+    document.body.removeChild(textArea);
   };
 
   const formatDuration = (seconds) => {
