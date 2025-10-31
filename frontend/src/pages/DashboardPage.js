@@ -283,6 +283,20 @@ const DashboardPage = ({ user, onLogout }) => {
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
+                      {/* Copy Link Button */}
+                      <button
+                        type="button"
+                        data-testid={`copy-link-button-${transcription.id}`}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleCopyLink(transcription.id);
+                        }}
+                        title="Copy link to transcription"
+                        className="p-2 text-gray-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors"
+                      >
+                        <Link2 className="w-5 h-5" />
+                      </button>
+                      
                       {/* Download Dropdown */}
                       <div className="relative group">
                         <button
