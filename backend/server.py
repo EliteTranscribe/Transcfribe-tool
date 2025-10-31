@@ -531,19 +531,21 @@ async def download_pdf(transcription_id: str, current_user: dict = Depends(get_c
     if not transcription:
         raise HTTPException(status_code=404, detail="Transcription not found")
     
-    # Create PDF
+    # Create PDF with proper margins
     pdf = FPDF()
+    pdf.set_left_margin(15)
+    pdf.set_right_margin(15)
     pdf.add_page()
     pdf.set_auto_page_break(auto=True, margin=15)
     
     # Add title
     pdf.set_font("Arial", "B", 16)
-    pdf.cell(0, 10, transcription['filename'], ln=True)
+    pdf.multi_cell(0, 10, transcription['filename'])
     
     # Add metadata
     pdf.set_font("Arial", "", 10)
-    pdf.cell(0, 8, f"Duration: {transcription['duration']:.2f} seconds", ln=True)
-    pdf.cell(0, 8, f"Date: {transcription['created_at']}", ln=True)
+    pdf.multi_cell(0, 6, f"Duration: {transcription['duration']:.2f} seconds")
+    pdf.multi_cell(0, 6, f"Date: {str(transcription['created_at'])[:19]}")
     pdf.ln(5)
     
     # Add transcription
@@ -553,15 +555,18 @@ async def download_pdf(transcription_id: str, current_user: dict = Depends(get_c
         timestamp = f"[{mins:02d}:{secs:02d}]"
         
         # Speaker and timestamp
-        pdf.set_font("Arial", "B", 11)
+        pdf.set_font("Arial", "B", 10)
         pdf.set_text_color(79, 70, 229)  # Indigo color
-        pdf.multi_cell(0, 6, f"{timestamp} {segment['speaker']}:")
+        pdf.multi_cell(0, 5, f"{timestamp} {segment['speaker']}:")
         
-        # Text
-        pdf.set_font("Arial", "", 11)
+        # Text - use multi_cell to handle long text
+        pdf.set_font("Arial", "", 10)
         pdf.set_text_color(0, 0, 0)
-        pdf.multi_cell(0, 6, segment['text'])
-        pdf.ln(3)
+        
+        # Clean text and handle any special characters
+        text = segment['text'].encode('latin-1', 'replace').decode('latin-1')
+        pdf.multi_cell(0, 5, text)
+        pdf.ln(2)
     
     # Save to temporary file
     temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.pdf')
