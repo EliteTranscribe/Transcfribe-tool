@@ -91,6 +91,38 @@ const DashboardPage = ({ user, onLogout }) => {
     }
   };
 
+  const handleDownload = async (id, format) => {
+    try {
+      const response = await axios.get(`${API}/transcriptions/${id}/download/${format}`, {
+        responseType: 'blob'
+      });
+      
+      // Create download link
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      
+      // Get filename from Content-Disposition header or create one
+      const contentDisposition = response.headers['content-disposition'];
+      let filename = `transcription.${format}`;
+      if (contentDisposition) {
+        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/);
+        if (filenameMatch) filename = filenameMatch[1];
+      }
+      
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      
+      toast.success(`Downloaded as ${format.toUpperCase()}`);
+    } catch (error) {
+      console.error('Download failed:', error);
+      toast.error('Failed to download transcription');
+    }
+  };
+
   const formatDuration = (seconds) => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
