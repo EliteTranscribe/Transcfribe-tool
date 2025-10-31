@@ -277,8 +277,30 @@ const TranscriptionPage = ({ user, onLogout }) => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-12 gap-6">
-          {/* Notes Column - Left */}
+          {/* Left Column - Media Player & Notes */}
           <div className="col-span-12 lg:col-span-3 space-y-4">
+            {/* Media Player */}
+            <Card className="p-4 bg-slate-900" data-testid="media-player">
+              {transcription.file_url.match(/\.(mp4|mov|avi|mkv)$/i) ? (
+                <video
+                  ref={videoRef}
+                  src={`${BACKEND_URL}${transcription.file_url}`}
+                  controls
+                  className="w-full rounded-lg"
+                  data-testid="video-player"
+                />
+              ) : (
+                <audio
+                  ref={videoRef}
+                  src={`${BACKEND_URL}${transcription.file_url}`}
+                  controls
+                  className="w-full"
+                  data-testid="audio-player"
+                />
+              )}
+            </Card>
+
+            {/* Notes Panel */}
             <Card className="p-4 sticky top-24" data-testid="notes-panel">
               <div className="flex items-center gap-2 mb-4">
                 <StickyNote className="w-5 h-5 text-indigo-600" />
