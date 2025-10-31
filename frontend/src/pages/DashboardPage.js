@@ -92,38 +92,69 @@ const DashboardPage = ({ user, onLogout }) => {
   };
 
   const handleDownload = async (id, format) => {
+    console.log('Download started:', format, 'for ID:', id);
     toast.info(`Preparing ${format.toUpperCase()} download...`);
     
     try {
       const response = await axios.get(`${API}/transcriptions/${id}/download/${format}`, {
-        responseType: 'blob'
+        responseType: 'blob',
+        timeout: 60000 // 60 second timeout
       });
       
-      // Create download link
-      const url = window.URL.createObjectURL(new Blob([response.data]));
-      const link = document.createElement('a');
-      link.href = url;
+      console.log('Response received:', response);
+      console.log('Blob size:', response.data.size);
+      console.log('Content type:', response.headers['content-type']);
       
-      // Get filename from Content-Disposition header or create one
+      // Ensure we have data
+      if (!response.data || response.data.size === 0) {
+        throw new Error('Empty file received');
+      }
+      
+      // Create blob with correct MIME type
+      const mimeTypes = {
+        'txt': 'text/plain',
+        'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'pdf': 'application/pdf'
+      };
+      
+      const blob = new Blob([response.data], { type: mimeTypes[format] });
+      const url = window.URL.createObjectURL(blob);
+      
+      // Get filename from Content-Disposition header
       const contentDisposition = response.headers['content-disposition'];
       let filename = `transcription.${format}`;
       if (contentDisposition) {
-        const filenameMatch = contentDisposition.match(/filename="?(.+)"?/);
-        if (filenameMatch) filename = filenameMatch[1];
+        const filenameMatch = contentDisposition.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+        if (filenameMatch && filenameMatch[1]) {
+          filename = filenameMatch[1].replace(/['"]/g, '');
+        }
       }
       
-      link.setAttribute('download', filename);
+      console.log('Triggering download:', filename);
+      
+      // Create and trigger download
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      link.style.display = 'none';
+      
       document.body.appendChild(link);
       link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
       
-      toast.success(`✅ Downloaded: ${filename} - Check your Downloads folder!`, {
+      // Cleanup after a delay
+      setTimeout(() => {
+        document.body.removeChild(link);
+        window.URL.revokeObjectURL(url);
+      }, 100);
+      
+      console.log('Download triggered successfully');
+      toast.success(`✅ ${filename} downloaded! Check your Downloads folder.`, {
         duration: 5000
       });
     } catch (error) {
       console.error('Download failed:', error);
-      toast.error(`Failed to download ${format.toUpperCase()} file`);
+      console.error('Error details:', error.response);
+      toast.error(`Failed to download ${format.toUpperCase()}: ${error.message}`);
     }
   };
 
