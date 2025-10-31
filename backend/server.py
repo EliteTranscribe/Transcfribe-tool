@@ -97,6 +97,7 @@ class TranscriptionSegment(BaseModel):
     end: float
     text: str
     speaker: Optional[str] = None
+    words: Optional[List[dict]] = None  # Add word-level timestamps
 
 class Transcription(BaseModel):
     model_config = ConfigDict(extra="ignore")
