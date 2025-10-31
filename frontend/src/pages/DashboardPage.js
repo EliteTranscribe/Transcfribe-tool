@@ -132,6 +132,17 @@ const DashboardPage = ({ user, onLogout }) => {
     }
   };
 
+  const handleCopyLink = (id) => {
+    const url = `${window.location.origin}/transcription/${id}`;
+    
+    navigator.clipboard.writeText(url).then(() => {
+      toast.success('Link copied to clipboard!');
+    }).catch((error) => {
+      console.error('Failed to copy:', error);
+      toast.error('Failed to copy link');
+    });
+  };
+
   const formatDuration = (seconds) => {
     const hours = Math.floor(seconds / 3600);
     const mins = Math.floor((seconds % 3600) / 60);
