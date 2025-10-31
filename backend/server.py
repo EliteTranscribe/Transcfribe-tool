@@ -715,6 +715,40 @@ async def delete_note(note_id: str, current_user: dict = Depends(get_current_use
     
     return {"message": "Note deleted successfully"}
 
+# ============ Fix Duration Route ============
+
+@api_router.post("/transcriptions/{transcription_id}/fix-duration")
+async def fix_transcription_duration(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    """Recalculate and fix duration based on segments"""
+    transcription = await db.transcriptions.find_one(
+        {"id": transcription_id, "user_id": current_user['id']},
+        {"_id": 0}
+    )
+    
+    if not transcription:
+        raise HTTPException(status_code=404, detail="Transcription not found")
+    
+    # Calculate correct duration from segments
+    segments = transcription.get('segments', [])
+    if segments and len(segments) > 0:
+        correct_duration = segments[-1]['end']
+    else:
+        correct_duration = 0.0
+    
+    # Update duration in database
+    await db.transcriptions.update_one(
+        {"id": transcription_id},
+        {"$set": {"duration": correct_duration}}
+    )
+    
+    logging.info(f"Fixed duration for {transcription_id}: {correct_duration:.2f} seconds")
+    
+    return {
+        "message": "Duration fixed",
+        "old_duration": transcription.get('duration', 0),
+        "new_duration": correct_duration
+    }
+
 # Include the router in the main app
 app.include_router(api_router)
 
