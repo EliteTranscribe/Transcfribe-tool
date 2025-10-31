@@ -160,22 +160,39 @@ const TranscriptionPage = ({ user, onLogout }) => {
     if (!speakerName.trim()) return;
 
     try {
-      await axios.put(`${API}/transcriptions/${id}/speaker`, {
-        segment_id: segmentId,
-        speaker: speakerName,
-      });
-
-      // Update local state
-      const updatedTranscription = { ...transcription };
-      const segment = updatedTranscription.segments.find((s) => s.id === segmentId);
-      if (segment) {
-        segment.speaker = speakerName;
+      if (applyToAll) {
+        // Update ALL segments with the same speaker label
+        console.log(`Updating all segments with speaker "${originalSpeakerLabel}" to "${speakerName}"`);
+        
+        const segmentsToUpdate = transcription.segments.filter(
+          seg => seg.speaker === originalSpeakerLabel
+        );
+        
+        for (const segment of segmentsToUpdate) {
+          await axios.put(`${API}/transcriptions/${id}/speaker`, {
+            segment_id: segment.id,
+            speaker: speakerName,
+          });
+        }
+        
+        toast.success(`Updated all "${originalSpeakerLabel}" to "${speakerName}"`);
+      } else {
+        // Update only this segment
+        await axios.put(`${API}/transcriptions/${id}/speaker`, {
+          segment_id: segmentId,
+          speaker: speakerName,
+        });
+        
+        toast.success('Speaker updated');
       }
-      setTranscription(updatedTranscription);
+
+      // Refresh transcription data
+      await fetchData();
       setEditingSpeaker(null);
       setSpeakerName('');
-      toast.success('Speaker updated');
+      setApplyToAll(true);
     } catch (error) {
+      console.error('Failed to update speaker:', error);
       toast.error('Failed to update speaker');
     }
   };
