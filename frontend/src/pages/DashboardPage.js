@@ -6,7 +6,7 @@ import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Progress } from '../components/ui/progress';
 import { toast } from 'sonner';
-import { Upload, FileAudio, Clock, Trash2, LogOut, Loader2, Download, FileText, FileType } from 'lucide-react';
+import { Upload, FileAudio, Clock, Trash2, LogOut, Loader2, Download, FileText, FileType, Link2 } from 'lucide-react';
 
 const DashboardPage = ({ user, onLogout }) => {
   const [transcriptions, setTranscriptions] = useState([]);
