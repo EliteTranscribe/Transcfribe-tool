@@ -445,8 +445,10 @@ const TranscriptionPage = ({ user, onLogout }) => {
                             data-testid={`save-speaker-${segment.id}`}
                             size="sm"
                             onClick={() => handleUpdateSpeaker(segment.id)}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white"
                           >
-                            <Save className="w-3 h-3" />
+                            <Save className="w-3 h-3 mr-1" />
+                            Save
                           </Button>
                         </div>
                       ) : (
