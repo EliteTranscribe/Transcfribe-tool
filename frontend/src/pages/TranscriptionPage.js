@@ -22,6 +22,8 @@ const TranscriptionPage = ({ user, onLogout }) => {
   const [newNote, setNewNote] = useState('');
   const [editingSpeaker, setEditingSpeaker] = useState(null);
   const [speakerName, setSpeakerName] = useState('');
+  const [applyToAll, setApplyToAll] = useState(true); // Default to applying to all
+  const [originalSpeakerLabel, setOriginalSpeakerLabel] = useState('');
   const [selectedText, setSelectedText] = useState(null);
   const [currentTime, setCurrentTime] = useState(0);
 
