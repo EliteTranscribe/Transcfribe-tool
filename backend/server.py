@@ -262,36 +262,50 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
         
         logging.info(f"Transcription completed successfully")
         
-        # Extract speaker-labeled utterances
+        # Extract speaker-labeled utterances with word-level timestamps
         segments = []
         if transcript.utterances:
+            # Create a word lookup by timestamp for efficient matching
+            word_lookup = {}
+            if transcript.words:
+                for word in transcript.words:
+                    word_time_ms = word.start
+                    word_lookup[word_time_ms] = {
+                        'text': word.text,
+                        'start': word.start / 1000.0,
+                        'end': word.end / 1000.0
+                    }
+            
             for i, utterance in enumerate(transcript.utterances):
                 # Convert speaker labels (A, B, C) to Speaker 1, Speaker 2, Speaker 3
                 speaker_label = utterance.speaker
                 speaker_num = ord(speaker_label) - ord('A') + 1
                 
-                # Get words for this utterance with their timestamps
+                # Get words for this utterance
                 utterance_words = []
                 if transcript.words:
+                    utterance_start_ms = utterance.start
+                    utterance_end_ms = utterance.end
+                    
                     for word in transcript.words:
-                        word_start = word.start / 1000.0
-                        word_end = word.end / 1000.0
-                        # Check if this word belongs to this utterance
-                        if (word_start >= utterance.start / 1000.0 and 
-                            word_end <= utterance.end / 1000.0):
+                        # Check if word falls within utterance timespan
+                        if (word.start >= utterance_start_ms and 
+                            word.end <= utterance_end_ms):
                             utterance_words.append({
                                 'text': word.text,
-                                'start': word_start,
-                                'end': word_end
+                                'start': word.start / 1000.0,
+                                'end': word.end / 1000.0
                             })
+                
+                logging.info(f"Segment {i}: {len(utterance_words)} words")
                 
                 segments.append(TranscriptionSegment(
                     id=i,
-                    start=utterance.start / 1000.0,  # Convert ms to seconds
+                    start=utterance.start / 1000.0,
                     end=utterance.end / 1000.0,
                     text=utterance.text.strip(),
                     speaker=f"Speaker {speaker_num}",
-                    words=utterance_words
+                    words=utterance_words if utterance_words else None
                 ))
         else:
             # Fallback if no utterances (shouldn't happen with speaker_labels=True)
