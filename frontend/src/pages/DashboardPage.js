@@ -257,14 +257,64 @@ const DashboardPage = ({ user, onLogout }) => {
                         <span>{formatDate(transcription.created_at)}</span>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      data-testid={`delete-button-${transcription.id}`}
-                      onClick={() => handleDelete(transcription.id)}
-                      className="shrink-0 p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
-                    >
-                      <Trash2 className="w-5 h-5" />
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {/* Download Dropdown */}
+                      <div className="relative group">
+                        <button
+                          type="button"
+                          data-testid={`download-button-${transcription.id}`}
+                          className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-md transition-colors"
+                        >
+                          <Download className="w-5 h-5" />
+                        </button>
+                        
+                        {/* Dropdown Menu */}
+                        <div className="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
+                          <div className="py-1">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDownload(transcription.id, 'txt');
+                              }}
+                              className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 flex items-center gap-2"
+                            >
+                              <FileText className="w-4 h-4" />
+                              Download TXT
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDownload(transcription.id, 'docx');
+                              }}
+                              className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 flex items-center gap-2"
+                            >
+                              <FileType className="w-4 h-4" />
+                              Download DOCX
+                            </button>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDownload(transcription.id, 'pdf');
+                              }}
+                              className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-indigo-50 hover:text-indigo-600 flex items-center gap-2"
+                            >
+                              <FileType className="w-4 h-4" />
+                              Download PDF
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      
+                      {/* Delete Button */}
+                      <button
+                        type="button"
+                        data-testid={`delete-button-${transcription.id}`}
+                        onClick={() => handleDelete(transcription.id)}
+                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
+                      >
+                        <Trash2 className="w-5 h-5" />
+                      </button>
+                    </div>
                   </div>
                 </Card>
               ))}
