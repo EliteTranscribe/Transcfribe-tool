@@ -270,12 +270,28 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
                 speaker_label = utterance.speaker
                 speaker_num = ord(speaker_label) - ord('A') + 1
                 
+                # Get words for this utterance with their timestamps
+                utterance_words = []
+                if transcript.words:
+                    for word in transcript.words:
+                        word_start = word.start / 1000.0
+                        word_end = word.end / 1000.0
+                        # Check if this word belongs to this utterance
+                        if (word_start >= utterance.start / 1000.0 and 
+                            word_end <= utterance.end / 1000.0):
+                            utterance_words.append({
+                                'text': word.text,
+                                'start': word_start,
+                                'end': word_end
+                            })
+                
                 segments.append(TranscriptionSegment(
                     id=i,
                     start=utterance.start / 1000.0,  # Convert ms to seconds
                     end=utterance.end / 1000.0,
                     text=utterance.text.strip(),
-                    speaker=f"Speaker {speaker_num}"
+                    speaker=f"Speaker {speaker_num}",
+                    words=utterance_words
                 ))
         else:
             # Fallback if no utterances (shouldn't happen with speaker_labels=True)
@@ -285,7 +301,12 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
                     start=word.start / 1000.0,
                     end=word.end / 1000.0,
                     text=word.text,
-                    speaker="Speaker 1"
+                    speaker="Speaker 1",
+                    words=[{
+                        'text': word.text,
+                        'start': word.start / 1000.0,
+                        'end': word.end / 1000.0
+                    }]
                 ))
         
         # Get duration
