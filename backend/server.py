@@ -531,46 +531,61 @@ async def download_pdf(transcription_id: str, current_user: dict = Depends(get_c
     if not transcription:
         raise HTTPException(status_code=404, detail="Transcription not found")
     
-    # Create PDF with proper margins
+    # Create PDF with proper configuration
     pdf = FPDF()
-    pdf.set_left_margin(15)
-    pdf.set_right_margin(15)
     pdf.add_page()
+    pdf.set_margins(20, 15, 20)  # left, top, right margins
     pdf.set_auto_page_break(auto=True, margin=15)
     
     # Add title
-    pdf.set_font("Arial", "B", 16)
-    pdf.multi_cell(0, 10, transcription['filename'])
+    pdf.set_font("Arial", "B", 14)
+    # Use cell for title (shorter text)
+    title = transcription['filename'][:60]  # Limit title length
+    pdf.cell(0, 10, title, ln=True)
+    pdf.ln(2)
     
     # Add metadata
-    pdf.set_font("Arial", "", 10)
-    pdf.multi_cell(0, 6, f"Duration: {transcription['duration']:.2f} seconds")
-    pdf.multi_cell(0, 6, f"Date: {str(transcription['created_at'])[:19]}")
+    pdf.set_font("Arial", "", 9)
+    pdf.cell(0, 6, f"Duration: {transcription['duration']:.2f} seconds", ln=True)
+    pdf.cell(0, 6, f"Date: {str(transcription['created_at'])[:19]}", ln=True)
     pdf.ln(5)
     
     # Add transcription
+    pdf.set_font("Arial", "", 9)
     for segment in transcription['segments']:
         mins = int(segment['start'] // 60)
         secs = int(segment['start'] % 60)
         timestamp = f"[{mins:02d}:{secs:02d}]"
         
         # Speaker and timestamp
-        pdf.set_font("Arial", "B", 10)
+        pdf.set_font("Arial", "B", 9)
         pdf.set_text_color(79, 70, 229)  # Indigo color
-        pdf.multi_cell(0, 5, f"{timestamp} {segment['speaker']}:")
+        speaker_text = f"{timestamp} {segment['speaker']}:"
+        pdf.cell(0, 5, speaker_text, ln=True)
         
-        # Text - use multi_cell to handle long text
-        pdf.set_font("Arial", "", 10)
+        # Text - clean and handle encoding
+        pdf.set_font("Arial", "", 9)
         pdf.set_text_color(0, 0, 0)
         
-        # Clean text and handle any special characters
-        text = segment['text'].encode('latin-1', 'replace').decode('latin-1')
-        pdf.multi_cell(0, 5, text)
+        try:
+            # Remove or replace problematic characters
+            text = segment['text'].replace('\u2019', "'").replace('\u2018', "'")
+            text = text.replace('\u201c', '"').replace('\u201d', '"')
+            text = text.encode('latin-1', 'replace').decode('latin-1')
+            pdf.multi_cell(0, 5, text)
+        except Exception as e:
+            logging.error(f"Error adding segment text: {e}")
+            pdf.multi_cell(0, 5, "[Text encoding error]")
+        
         pdf.ln(2)
     
     # Save to temporary file
     temp_file = tempfile.NamedTemporaryFile(delete=False, suffix='.pdf')
-    pdf.output(temp_file.name)
+    try:
+        pdf.output(temp_file.name)
+    except Exception as e:
+        logging.error(f"PDF generation error: {e}")
+        raise HTTPException(status_code=500, detail=f"PDF generation failed: {str(e)}")
     temp_file.close()
     
     filename = transcription['filename'].rsplit('.', 1)[0] + '.pdf'
