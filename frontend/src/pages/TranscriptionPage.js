@@ -460,6 +460,8 @@ const TranscriptionPage = ({ user, onLogout }) => {
                             onClick={() => {
                               setEditingSpeaker(segment.id);
                               setSpeakerName(segment.speaker);
+                              setOriginalSpeakerLabel(segment.speaker);
+                              setApplyToAll(true);
                             }}
                           >
                             <Edit2 className="w-3 h-3" />
