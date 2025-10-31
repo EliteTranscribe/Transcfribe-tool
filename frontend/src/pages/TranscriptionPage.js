@@ -427,29 +427,46 @@ const TranscriptionPage = ({ user, onLogout }) => {
                   >
                     <div className="flex items-center gap-3 mb-2">
                       {editingSpeaker === segment.id ? (
-                        <div className="flex items-center gap-2">
-                          <Input
-                            data-testid={`speaker-input-${segment.id}`}
-                            value={speakerName}
-                            onChange={(e) => setSpeakerName(e.target.value)}
-                            placeholder="Speaker name"
-                            className="w-48 h-8"
-                            autoFocus
-                            onKeyPress={(e) => {
-                              if (e.key === 'Enter') {
-                                handleUpdateSpeaker(segment.id);
-                              }
-                            }}
-                          />
-                          <Button
-                            data-testid={`save-speaker-${segment.id}`}
-                            size="sm"
-                            onClick={() => handleUpdateSpeaker(segment.id)}
-                            className="bg-indigo-600 hover:bg-indigo-700 text-white"
-                          >
-                            <Save className="w-3 h-3 mr-1" />
-                            Save
-                          </Button>
+                        <div className="flex flex-col gap-2 flex-1">
+                          <div className="flex items-center gap-2">
+                            <Input
+                              data-testid={`speaker-input-${segment.id}`}
+                              value={speakerName}
+                              onChange={(e) => setSpeakerName(e.target.value)}
+                              placeholder="Speaker name"
+                              className="w-48 h-8"
+                              autoFocus
+                              onKeyPress={(e) => {
+                                if (e.key === 'Enter') {
+                                  handleUpdateSpeaker(segment.id);
+                                }
+                              }}
+                            />
+                            <Button
+                              data-testid={`save-speaker-${segment.id}`}
+                              size="sm"
+                              onClick={() => handleUpdateSpeaker(segment.id)}
+                              className="bg-indigo-600 hover:bg-indigo-700 text-white"
+                            >
+                              <Save className="w-3 h-3 mr-1" />
+                              Save
+                            </Button>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              id={`apply-all-${segment.id}`}
+                              checked={applyToAll}
+                              onChange={(e) => setApplyToAll(e.target.checked)}
+                              className="w-4 h-4 text-indigo-600 rounded border-gray-300 focus:ring-indigo-500"
+                            />
+                            <label 
+                              htmlFor={`apply-all-${segment.id}`}
+                              className="text-sm text-gray-700 cursor-pointer"
+                            >
+                              Apply to all <span className="font-semibold text-indigo-600">{originalSpeakerLabel}</span> segments
+                            </label>
+                          </div>
                         </div>
                       ) : (
                         <div className="flex items-center gap-2">
