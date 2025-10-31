@@ -263,7 +263,7 @@ const DashboardPage = ({ user, onLogout }) => {
                       <div className="flex items-center gap-4 text-sm text-gray-600">
                         <div className="flex items-center gap-1">
                           <Clock className="w-4 h-4" />
-                          {formatDuration(transcription.duration)}
+                          <span className="font-medium">{formatDuration(transcription.duration)}</span>
                         </div>
                         <span>•</span>
                         <span>{transcription.language.toUpperCase()}</span>
