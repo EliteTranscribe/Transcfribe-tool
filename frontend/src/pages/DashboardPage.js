@@ -92,6 +92,8 @@ const DashboardPage = ({ user, onLogout }) => {
   };
 
   const handleDownload = async (id, format) => {
+    toast.info(`Preparing ${format.toUpperCase()} download...`);
+    
     try {
       const response = await axios.get(`${API}/transcriptions/${id}/download/${format}`, {
         responseType: 'blob'
@@ -116,10 +118,12 @@ const DashboardPage = ({ user, onLogout }) => {
       link.remove();
       window.URL.revokeObjectURL(url);
       
-      toast.success(`Downloaded as ${format.toUpperCase()}`);
+      toast.success(`✅ Downloaded: ${filename} - Check your Downloads folder!`, {
+        duration: 5000
+      });
     } catch (error) {
       console.error('Download failed:', error);
-      toast.error('Failed to download transcription');
+      toast.error(`Failed to download ${format.toUpperCase()} file`);
     }
   };
 
