@@ -328,10 +328,17 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
                     }]
                 ))
         
-        # Get duration
-        duration = transcript.audio_duration / 1000.0 if transcript.audio_duration else 0.0
+        # Get duration from segments (more reliable than audio_duration)
+        if segments and len(segments) > 0:
+            # Use the end time of the last segment
+            duration = segments[-1].end
+        else:
+            # Fallback to audio_duration if no segments
+            duration = transcript.audio_duration / 1000.0 if transcript.audio_duration else 0.0
         
-        # Get language code safely
+        logging.info(f"Calculated duration: {duration:.2f} seconds ({duration/60:.2f} minutes)")
+        
+        # Create transcription record
         language_code = 'en'  # Default to English
         if hasattr(transcript, 'language_code') and transcript.language_code:
             language_code = transcript.language_code
