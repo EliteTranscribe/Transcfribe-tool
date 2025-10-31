@@ -433,7 +433,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
                             value={speakerName}
                             onChange={(e) => setSpeakerName(e.target.value)}
                             placeholder="Speaker name"
-                            className="w-40 h-8"
+                            className="w-48 h-8"
                             autoFocus
                             onKeyPress={(e) => {
                               if (e.key === 'Enter') {
