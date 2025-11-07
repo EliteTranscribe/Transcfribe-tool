@@ -6,7 +6,7 @@ import { Button } from '../components/ui/button';
 import { Card } from '../components/ui/card';
 import { Input } from '../components/ui/input';
 import { toast } from 'sonner';
-import { ArrowLeft, StickyNote, Trash2, Edit2, Save, Plus, Highlighter } from 'lucide-react';
+import { ArrowLeft, StickyNote, Trash2, Edit2, Save, Plus, Highlighter, Strikethrough } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 
