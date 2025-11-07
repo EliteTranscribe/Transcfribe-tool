@@ -281,6 +281,42 @@ const TranscriptionPage = ({ user, onLogout }) => {
     return annotations.some((a) => a.segment_id === segmentId && a.text === text);
   };
 
+  const getAnnotationsForSegment = (segmentId) => {
+    return annotations.filter((a) => a.segment_id === segmentId);
+  };
+
+  const renderWordWithAnnotations = (word, wordIdx, segment) => {
+    const segmentAnnotations = getAnnotationsForSegment(segment.id);
+    
+    // Check if this word is part of any annotation
+    const annotation = segmentAnnotations.find((a) => a.text.includes(word.text));
+    
+    let className = "hover:bg-indigo-100 hover:text-indigo-700 cursor-pointer rounded px-0.5 transition-colors";
+    
+    if (annotation) {
+      if (annotation.annotation_type === 'strikethrough') {
+        className += " line-through text-red-600 bg-red-50";
+      } else if (annotation.annotation_type === 'highlight') {
+        className += " bg-yellow-200";
+      }
+    }
+    
+    return (
+      <span
+        key={wordIdx}
+        onClick={() => {
+          console.log('Word clicked:', word.text, 'at', word.start);
+          seekToTime(word.start);
+        }}
+        className={className}
+        title={`Jump to ${formatTime(word.start)}`}
+      >
+        {word.text}
+        {wordIdx < segment.words.length - 1 ? ' ' : ''}
+      </span>
+    );
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-900">
