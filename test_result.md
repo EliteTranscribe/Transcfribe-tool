@@ -101,3 +101,48 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "Integrate Google OAuth SSO for Elite TranscribeHub to enable team access with shared transcription library. All users should see all transcriptions. Replacing existing username/password authentication."
+
+backend:
+  - task: "Google OAuth SSO Integration - Backend"
+    implemented: false
+    working: "NA"
+    file: "server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Waiting for Google OAuth credentials (Client ID & Secret) from company Google Workspace Administrator. User paused to obtain credentials."
+
+frontend:
+  - task: "Google OAuth SSO Integration - Frontend"
+    implemented: false
+    working: "NA"
+    file: "AuthPage.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Pending backend OAuth setup. Will implement 'Sign in with Google' button and OAuth callback handling once credentials are available."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 0
+  run_ui: false
+
+test_plan:
+  current_focus:
+    - "Waiting for Google OAuth credentials from Administrator"
+  stuck_tasks: []
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "User has paused to obtain Google OAuth credentials from their company's Google Workspace Administrator. Integration playbook retrieved and auth testing playbook saved to /app/auth_testing.md. Ready to implement once credentials are provided."
