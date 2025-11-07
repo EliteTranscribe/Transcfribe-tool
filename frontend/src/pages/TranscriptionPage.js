@@ -285,18 +285,49 @@ const TranscriptionPage = ({ user, onLogout }) => {
     return annotations.filter((a) => a.segment_id === segmentId);
   };
 
+  const isWordInAnnotation = (word, annotation, segmentText) => {
+    // Check if this specific word is part of the annotation
+    // by finding the word's position in the segment text
+    const wordIndex = segmentText.indexOf(word.text);
+    if (wordIndex === -1) return false;
+    
+    // Check if the annotation text contains this word at the right position
+    const annotationStartInSegment = segmentText.indexOf(annotation.text);
+    const annotationEndInSegment = annotationStartInSegment + annotation.text.length;
+    
+    const wordEndIndex = wordIndex + word.text.length;
+    
+    // Word is in annotation if it's within the annotation's range
+    return wordIndex >= annotationStartInSegment && wordEndIndex <= annotationEndInSegment;
+  };
+
   const renderWordWithAnnotations = (word, wordIdx, segment) => {
     const segmentAnnotations = getAnnotationsForSegment(segment.id);
     
+    // Build the segment text to check positions
+    const segmentText = segment.words.map(w => w.text).join(' ');
+    const wordPositionInText = segment.words.slice(0, wordIdx).map(w => w.text).join(' ').length + (wordIdx > 0 ? 1 : 0);
+    
     // Check if this word is part of any annotation
-    const annotation = segmentAnnotations.find((a) => a.text.includes(word.text));
+    let appliedAnnotation = null;
+    for (const annotation of segmentAnnotations) {
+      const annotationStartInSegment = segmentText.indexOf(annotation.text);
+      const annotationEndInSegment = annotationStartInSegment + annotation.text.length;
+      
+      const wordEndPosition = wordPositionInText + word.text.length;
+      
+      if (wordPositionInText >= annotationStartInSegment && wordEndPosition <= annotationEndInSegment) {
+        appliedAnnotation = annotation;
+        break;
+      }
+    }
     
     let className = "hover:bg-indigo-100 hover:text-indigo-700 cursor-pointer rounded px-0.5 transition-colors";
     
-    if (annotation) {
-      if (annotation.annotation_type === 'strikethrough') {
+    if (appliedAnnotation) {
+      if (appliedAnnotation.annotation_type === 'strikethrough') {
         className += " line-through text-red-600 bg-red-50";
-      } else if (annotation.annotation_type === 'highlight') {
+      } else if (appliedAnnotation.annotation_type === 'highlight') {
         className += " bg-yellow-200";
       }
     }
