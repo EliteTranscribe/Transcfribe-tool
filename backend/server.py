@@ -620,6 +620,7 @@ async def create_annotation(annotation_input: AnnotationCreate, current_user: di
         text=annotation_input.text,
         start_offset=annotation_input.start_offset,
         end_offset=annotation_input.end_offset,
+        annotation_type=annotation_input.annotation_type or "highlight",
         color=annotation_input.color or "#fbbf24"
     )
     
