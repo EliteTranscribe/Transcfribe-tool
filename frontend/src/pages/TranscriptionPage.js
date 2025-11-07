@@ -579,21 +579,8 @@ const TranscriptionPage = ({ user, onLogout }) => {
                     </div>
                     <p className="text-gray-700 leading-relaxed">
                       {segment.words && segment.words.length > 0 ? (
-                        // Render word-level clickable text
-                        segment.words.map((word, wordIdx) => (
-                          <span
-                            key={wordIdx}
-                            onClick={() => {
-                              console.log('Word clicked:', word.text, 'at', word.start);
-                              seekToTime(word.start);
-                            }}
-                            className="hover:bg-indigo-100 hover:text-indigo-700 cursor-pointer rounded px-0.5 transition-colors"
-                            title={`Jump to ${formatTime(word.start)}`}
-                          >
-                            {word.text}
-                            {wordIdx < segment.words.length - 1 ? ' ' : ''}
-                          </span>
-                        ))
+                        // Render word-level clickable text with annotations
+                        segment.words.map((word, wordIdx) => renderWordWithAnnotations(word, wordIdx, segment))
                       ) : (
                         // Fallback to plain text if no word data
                         segment.text
