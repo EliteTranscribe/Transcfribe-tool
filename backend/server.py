@@ -126,7 +126,8 @@ class Annotation(BaseModel):
     text: str
     start_offset: int
     end_offset: int
-    color: str = "#fbbf24"
+    annotation_type: str = "highlight"  # "highlight" or "strikethrough"
+    color: str = "#fbbf24"  # yellow for highlights
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class AnnotationCreate(BaseModel):
@@ -135,6 +136,7 @@ class AnnotationCreate(BaseModel):
     text: str
     start_offset: int
     end_offset: int
+    annotation_type: Optional[str] = "highlight"
     color: Optional[str] = "#fbbf24"
 
 class Note(BaseModel):
