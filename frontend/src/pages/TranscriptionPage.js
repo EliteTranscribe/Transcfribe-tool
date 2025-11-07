@@ -362,10 +362,11 @@ const TranscriptionPage = ({ user, onLogout }) => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-12 gap-6">
-          {/* Left Column - Media Player, Annotation Tools & Notes */}
-          <div className="col-span-12 lg:col-span-3 space-y-4">
-            {/* Media Player */}
-            <Card className="p-4 bg-slate-900" data-testid="media-player">
+          {/* Left Column - Media Player, Annotation Tools & Notes - STICKY */}
+          <div className="col-span-12 lg:col-span-3">
+            <div className="sticky top-24 space-y-4 max-h-[calc(100vh-120px)] overflow-y-auto">
+              {/* Media Player */}
+              <Card className="p-4 bg-slate-900" data-testid="media-player">
               {transcription.file_url.match(/\.(mp4|mov|avi|mkv)$/i) ? (
                 <video
                   ref={videoRef}
