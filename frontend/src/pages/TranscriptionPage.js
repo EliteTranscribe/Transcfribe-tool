@@ -362,7 +362,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-12 gap-6">
-          {/* Left Column - Media Player & Notes */}
+          {/* Left Column - Media Player, Annotation Tools & Notes */}
           <div className="col-span-12 lg:col-span-3 space-y-4">
             {/* Media Player */}
             <Card className="p-4 bg-slate-900" data-testid="media-player">
@@ -385,8 +385,42 @@ const TranscriptionPage = ({ user, onLogout }) => {
               )}
             </Card>
 
+            {/* Annotation Tools */}
+            <Card className="p-4" data-testid="annotation-tools">
+              <h3 className="text-sm font-semibold text-gray-900 mb-3">Text Annotation</h3>
+              {selectedText ? (
+                <div className="space-y-2">
+                  <p className="text-xs text-gray-600 mb-2">
+                    Selected: "{selectedText.text.substring(0, 50)}{selectedText.text.length > 50 ? '...' : ''}"
+                  </p>
+                  <Button
+                    data-testid="highlight-button"
+                    onClick={handleHighlight}
+                    className="w-full bg-yellow-500 hover:bg-yellow-600 text-white text-sm"
+                    size="sm"
+                  >
+                    <Highlighter className="w-4 h-4 mr-2" />
+                    Highlight
+                  </Button>
+                  <Button
+                    data-testid="strikethrough-button"
+                    onClick={handleStrikethrough}
+                    className="w-full bg-red-500 hover:bg-red-600 text-white text-sm"
+                    size="sm"
+                  >
+                    <Strikethrough className="w-4 h-4 mr-2" />
+                    Strikethrough
+                  </Button>
+                </div>
+              ) : (
+                <p className="text-xs text-gray-500">
+                  Select text in the transcription to highlight or strikethrough
+                </p>
+              )}
+            </Card>
+
             {/* Notes Panel */}
-            <Card className="p-4 sticky top-24" data-testid="notes-panel">
+            <Card className="p-4" data-testid="notes-panel">
               <div className="flex items-center gap-2 mb-4">
                 <StickyNote className="w-5 h-5 text-indigo-600" />
                 <h2 className="text-lg font-semibold text-gray-900">Notes</h2>
