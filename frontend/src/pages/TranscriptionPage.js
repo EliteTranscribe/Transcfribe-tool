@@ -447,7 +447,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
               </div>
 
               {/* Notes List */}
-              <div className="space-y-2 max-h-[calc(100vh-350px)] overflow-y-auto">
+              <div className="space-y-2">
                 {notes.length === 0 ? (
                   <p className="text-sm text-gray-500 text-center py-4">No notes yet</p>
                 ) : (
