@@ -226,6 +226,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
         text: selectedText.text,
         start_offset: 0,
         end_offset: selectedText.text.length,
+        annotation_type: 'highlight',
         color: '#fbbf24',
       });
       setAnnotations([...annotations, response.data]);
@@ -234,6 +235,35 @@ const TranscriptionPage = ({ user, onLogout }) => {
       window.getSelection().removeAllRanges();
     } catch (error) {
       toast.error('Failed to highlight text');
+    }
+  };
+
+  const handleStrikethrough = async () => {
+    if (!selectedText) return;
+
+    // Find which segment contains the selected text
+    const segment = transcription.segments.find((s) => s.text.includes(selectedText.text));
+    if (!segment) {
+      toast.error('Could not find segment');
+      return;
+    }
+
+    try {
+      const response = await axios.post(`${API}/annotations`, {
+        transcription_id: id,
+        segment_id: segment.id,
+        text: selectedText.text,
+        start_offset: 0,
+        end_offset: selectedText.text.length,
+        annotation_type: 'strikethrough',
+        color: '#ef4444',  // Red color for strikethrough
+      });
+      setAnnotations([...annotations, response.data]);
+      toast.success('Text marked with strikethrough');
+      setSelectedText(null);
+      window.getSelection().removeAllRanges();
+    } catch (error) {
+      toast.error('Failed to apply strikethrough');
     }
   };
 
