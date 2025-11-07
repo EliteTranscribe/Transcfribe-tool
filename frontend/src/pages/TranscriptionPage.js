@@ -483,6 +483,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
                 )}
               </div>
             </Card>
+            </div>
           </div>
 
           {/* Main Content - Right Side */}
