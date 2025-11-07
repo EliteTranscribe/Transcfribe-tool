@@ -486,28 +486,6 @@ const TranscriptionPage = ({ user, onLogout }) => {
 
           {/* Main Content - Right Side */}
           <div className="col-span-12 lg:col-span-9 space-y-6">
-            {/* Highlight and Strikethrough Buttons */}
-            {selectedText && (
-              <div className="flex justify-center gap-3">
-                <Button
-                  data-testid="highlight-button"
-                  onClick={handleHighlight}
-                  className="bg-yellow-500 hover:bg-yellow-600 text-white"
-                >
-                  <Highlighter className="w-4 h-4 mr-2" />
-                  Highlight Selected Text
-                </Button>
-                <Button
-                  data-testid="strikethrough-button"
-                  onClick={handleStrikethrough}
-                  className="bg-red-500 hover:bg-red-600 text-white"
-                >
-                  <Strikethrough className="w-4 h-4 mr-2" />
-                  Strikethrough Selected Text
-                </Button>
-              </div>
-            )}
-
             {/* Transcription */}
             <Card className="p-6" data-testid="transcription-panel">
               <div className="flex items-center justify-between mb-4">
