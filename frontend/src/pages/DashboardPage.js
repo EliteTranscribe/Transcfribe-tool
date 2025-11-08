@@ -93,7 +93,7 @@ const DashboardPage = ({ user, onLogout }) => {
 
   const handleDownload = async (id, format) => {
     try {
-      const token = localStorage.getItem('token');
+      const token = localStorage.getItem('session_token');
       
       // Fetch the file
       const response = await fetch(`${API}/transcriptions/${id}/download/${format}`, {
