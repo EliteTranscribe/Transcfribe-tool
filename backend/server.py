@@ -234,6 +234,17 @@ async def create_session(session_req: SessionRequest, response: FastAPIResponse)
         await db.users.insert_one(doc)
         user_dict = user.model_dump()
     else:
+        # Update existing user to new OAuth schema (migrate from old username/password schema)
+        update_data = {
+            "name": user_data['name'],
+            "picture": user_data.get('picture')
+        }
+        await db.users.update_one(
+            {"email": user_data['email']},
+            {"$set": update_data, "$unset": {"username": "", "hashed_password": ""}}
+        )
+        # Fetch updated user
+        existing_user = await db.users.find_one({"email": user_data['email']}, {"_id": 0})
         user_dict = existing_user
     
     # Create session with 7 days expiry
