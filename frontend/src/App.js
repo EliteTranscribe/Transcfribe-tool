@@ -31,25 +31,30 @@ function App() {
   }, []);
 
   const checkAuth = async () => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      try {
-        const response = await axios.get(`${API}/auth/me`);
-        setUser(response.data);
-      } catch (error) {
-        localStorage.removeItem('token');
-      }
+    // Check if user is already authenticated via cookie or localStorage
+    try {
+      const response = await axios.get(`${API}/auth/me`);
+      setUser(response.data);
+    } catch (error) {
+      // Not authenticated
+      localStorage.removeItem('session_token');
     }
     setLoading(false);
   };
 
-  const handleLogin = (token, userData) => {
-    localStorage.setItem('token', token);
+  const handleLogin = (sessionToken, userData) => {
+    // Store session_token as fallback for Authorization header
+    localStorage.setItem('session_token', sessionToken);
     setUser(userData);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('token');
+  const handleLogout = async () => {
+    try {
+      await axios.post(`${API}/auth/logout`);
+    } catch (error) {
+      console.error('Logout error:', error);
+    }
+    localStorage.removeItem('session_token');
     setUser(null);
   };
 
