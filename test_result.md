@@ -147,6 +147,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "BUG FIX ATTEMPT 3: Issue STILL persisted. Troubleshoot agent did deep investigation and found ROOT CAUSE - OAuth callback was NEVER executing. Redirect URL was set to '/' but callback handler with useEffect only runs on '/auth' page. The session_id fragment was lost when user landed on '/'. Backend logs confirmed ZERO calls to /api/auth/session. Fixed by changing redirectUrl from window.location.origin + '/' to window.location.origin + '/auth' so Emergent Auth redirects back to /auth where callback handler can process session_id."
+      - working: "NA"
+        agent: "main"
+        comment: "BUG FIX ATTEMPT 4: Progress made - OAuth callback now executing but authentication failing with 500 error. Backend logs showed KeyError: 'name' on line 269. Issue: existing users have old schema (username/hashed_password) but code expects new OAuth schema (name/picture). Fixed by updating existing users to new OAuth schema when they log in - migrate data, remove old username/password fields, add name/picture from Google."
 
 metadata:
   created_by: "main_agent"
