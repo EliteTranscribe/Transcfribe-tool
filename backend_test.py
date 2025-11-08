@@ -170,8 +170,8 @@ class OAuthTranscriptionAPITester:
 
     def test_file_upload_transcription(self):
         """Test file upload and transcription"""
-        if not self.token:
-            self.log_test("File Upload", False, "No auth token available")
+        if not self.session_token:
+            self.log_test("File Upload", False, "No session token available")
             return False, None
         
         # Create a small test audio file (silence)
