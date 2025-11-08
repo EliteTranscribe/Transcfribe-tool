@@ -282,11 +282,20 @@ async def get_me(current_user: dict = Depends(get_current_user)):
     }
 
 @api_router.post("/auth/logout")
-async def logout(response: FastAPIResponse, current_user: dict = Depends(get_current_user), request: Request = None):
+async def logout(response: FastAPIResponse, current_user: dict = Depends(get_current_user), request: Request = None, authorization: Optional[str] = Header(None)):
     """
     Logout user by deleting session and clearing cookie
     """
+    session_token = None
+    
+    # Check cookie first
     session_token = request.cookies.get("session_token")
+    
+    # Fallback to Authorization header
+    if not session_token and authorization:
+        if authorization.startswith("Bearer "):
+            session_token = authorization.replace("Bearer ", "")
+    
     if session_token:
         await db.user_sessions.delete_one({"session_token": session_token})
     
