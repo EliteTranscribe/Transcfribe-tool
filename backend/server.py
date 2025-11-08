@@ -72,24 +72,25 @@ app.mount("/api/uploads", StaticFilesWithHeaders(directory=str(UPLOADS_DIR)), na
 class User(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
-    username: str
     email: str
-    hashed_password: str
+    name: str
+    picture: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class UserCreate(BaseModel):
-    username: str
-    email: str
-    password: str
+class UserSession(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    id: str = Field(default_factory=lambda: str(uuid.uuid4()))
+    user_id: str
+    session_token: str
+    expires_at: datetime
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class UserLogin(BaseModel):
-    email: str
-    password: str
+class SessionRequest(BaseModel):
+    session_id: str
 
-class Token(BaseModel):
-    access_token: str
-    token_type: str
+class SessionResponse(BaseModel):
     user: dict
+    session_token: str
 
 class TranscriptionSegment(BaseModel):
     id: int
