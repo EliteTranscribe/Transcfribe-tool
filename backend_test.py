@@ -270,11 +270,11 @@ class OAuthTranscriptionAPITester:
     def test_verify_database_state(self):
         """Verify database collections have correct schema"""
         try:
-            # Check users collection
+            # Check users collection for OAuth schema (name field exists, no username/password)
             users_command = """
             use('transcribe_hub');
-            var user = db.users.findOne({}, {_id: 0});
-            if (user && user.id && user.email && user.name) {
+            var user = db.users.findOne({name: {$exists: true}}, {_id: 0});
+            if (user && user.id && user.email && user.name && !user.username && !user.hashed_password) {
                 print('USERS_SCHEMA:OK');
             } else {
                 print('USERS_SCHEMA:INVALID');
