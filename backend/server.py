@@ -195,50 +195,105 @@ async def get_current_user(request: Request, authorization: Optional[str] = Head
 
 # ============ Auth Routes ============
 
-@api_router.post("/auth/register", response_model=Token)
-async def register(user_input: UserCreate):
-    # Check if user exists
-    existing = await db.users.find_one({"email": user_input.email}, {"_id": 0})
-    if existing:
-        raise HTTPException(status_code=400, detail="Email already registered")
+@api_router.post("/auth/session", response_model=SessionResponse)
+async def create_session(session_req: SessionRequest, response: FastAPIResponse):
+    """
+    Exchange session_id for user data and create session_token
+    """
+    try:
+        # Call Emergent Auth API to get user data
+        async with httpx.AsyncClient() as client:
+            auth_response = await client.get(
+                EMERGENT_AUTH_URL,
+                headers={"X-Session-ID": session_req.session_id},
+                timeout=10.0
+            )
+            
+            if auth_response.status_code != 200:
+                raise HTTPException(status_code=401, detail="Invalid session ID")
+            
+            user_data = auth_response.json()
     
-    # Create user
-    user = User(
-        username=user_input.username,
-        email=user_input.email,
-        hashed_password=get_password_hash(user_input.password)
+    except httpx.RequestError as e:
+        logging.error(f"Error calling Emergent Auth: {e}")
+        raise HTTPException(status_code=500, detail="Authentication service error")
+    
+    # Check if user exists, if not create
+    existing_user = await db.users.find_one({"email": user_data['email']}, {"_id": 0})
+    
+    if not existing_user:
+        # Create new user
+        user = User(
+            id=user_data['id'],
+            email=user_data['email'],
+            name=user_data['name'],
+            picture=user_data.get('picture')
+        )
+        doc = user.model_dump()
+        doc['created_at'] = doc['created_at'].isoformat()
+        await db.users.insert_one(doc)
+        user_dict = user.model_dump()
+    else:
+        user_dict = existing_user
+    
+    # Create session with 7 days expiry
+    session_token = user_data['session_token']
+    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
+    
+    session = UserSession(
+        user_id=user_dict['id'],
+        session_token=session_token,
+        expires_at=expires_at
     )
     
-    doc = user.model_dump()
-    doc['created_at'] = doc['created_at'].isoformat()
-    await db.users.insert_one(doc)
+    session_doc = session.model_dump()
+    session_doc['expires_at'] = session_doc['expires_at'].isoformat()
+    session_doc['created_at'] = session_doc['created_at'].isoformat()
+    await db.user_sessions.insert_one(session_doc)
     
-    # Create token
-    access_token = create_access_token({"sub": user.id})
-    
-    return Token(
-        access_token=access_token,
-        token_type="bearer",
-        user={"id": user.id, "username": user.username, "email": user.email}
+    # Set httpOnly cookie
+    response.set_cookie(
+        key="session_token",
+        value=session_token,
+        httponly=True,
+        secure=True,
+        samesite="none",
+        max_age=7 * 24 * 60 * 60,  # 7 days
+        path="/"
     )
-
-@api_router.post("/auth/login", response_model=Token)
-async def login(user_input: UserLogin):
-    user = await db.users.find_one({"email": user_input.email}, {"_id": 0})
-    if not user or not verify_password(user_input.password, user['hashed_password']):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
     
-    access_token = create_access_token({"sub": user['id']})
-    
-    return Token(
-        access_token=access_token,
-        token_type="bearer",
-        user={"id": user['id'], "username": user['username'], "email": user['email']}
+    return SessionResponse(
+        user={
+            "id": user_dict['id'],
+            "email": user_dict['email'],
+            "name": user_dict['name'],
+            "picture": user_dict.get('picture')
+        },
+        session_token=session_token
     )
 
 @api_router.get("/auth/me")
 async def get_me(current_user: dict = Depends(get_current_user)):
-    return {"id": current_user['id'], "username": current_user['username'], "email": current_user['email']}
+    return {
+        "id": current_user['id'],
+        "email": current_user['email'],
+        "name": current_user['name'],
+        "picture": current_user.get('picture')
+    }
+
+@api_router.post("/auth/logout")
+async def logout(response: FastAPIResponse, current_user: dict = Depends(get_current_user), request: Request = None):
+    """
+    Logout user by deleting session and clearing cookie
+    """
+    session_token = request.cookies.get("session_token")
+    if session_token:
+        await db.user_sessions.delete_one({"session_token": session_token})
+    
+    # Clear cookie
+    response.delete_cookie(key="session_token", path="/")
+    
+    return {"message": "Logged out successfully"}
 
 # ============ Transcription Routes ============
 
