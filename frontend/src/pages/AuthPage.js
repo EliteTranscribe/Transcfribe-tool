@@ -50,8 +50,8 @@ const AuthPage = ({ onLogin }) => {
   };
 
   const handleGoogleLogin = () => {
-    // Redirect URL should point to the dashboard (main app)
-    const redirectUrl = window.location.origin + '/';
+    // Redirect URL must point to /auth where the callback handler lives
+    const redirectUrl = window.location.origin + '/auth';
     const authUrl = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
     window.location.href = authUrl;
   };
