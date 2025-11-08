@@ -143,6 +143,12 @@ backend:
       - working: true
         agent: "main"
         comment: "FIXED: Dropdown hover issue. Problem was Card element had 'group' class causing all nested group-hover elements to trigger together. Changed download dropdown to use scoped group variant 'group/download' and 'group-hover/download:' classes. Now only download icon triggers its dropdown."
+      - working: false
+        agent: "user"
+        comment: "User reported dropdown fixed but delete button broken again."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Event propagation issue. Delete button was missing e.stopPropagation() causing click events to bubble up to parent div which navigates to transcription page. Added e.stopPropagation() to delete button onClick handler to prevent navigation when deleting."
 
 frontend:
   - task: "Google OAuth SSO Integration - Frontend"
