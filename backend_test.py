@@ -230,8 +230,8 @@ class OAuthTranscriptionAPITester:
 
     def test_get_single_transcription(self, transcription_id):
         """Test getting a single transcription"""
-        if not self.token or not transcription_id:
-            self.log_test("Get Single Transcription", False, "No auth token or transcription ID")
+        if not self.session_token or not transcription_id:
+            self.log_test("Get Single Transcription", False, "No session token or transcription ID")
             return False
             
         success, response = self.run_test(
