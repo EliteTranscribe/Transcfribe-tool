@@ -324,8 +324,8 @@ class OAuthTranscriptionAPITester:
 
     def test_update_speaker(self, transcription_id):
         """Test updating speaker information"""
-        if not self.token or not transcription_id:
-            self.log_test("Update Speaker", False, "No auth token or transcription ID")
+        if not self.session_token or not transcription_id:
+            self.log_test("Update Speaker", False, "No session token or transcription ID")
             return False
             
         speaker_data = {
