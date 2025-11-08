@@ -1,88 +1,106 @@
 {
   "summary": {
-    "total_tests": 13,
-    "passed_tests": 13,
-    "success_rate": 100.0,
-    "timestamp": "2025-10-30T03:03:19.039818"
+    "total_tests": 16,
+    "passed_tests": 14,
+    "success_rate": 87.5,
+    "timestamp": "2025-11-08T21:28:10.738790"
   },
   "detailed_results": [
     {
-      "test": "User Registration",
+      "test": "Create Test User & Session",
       "success": true,
-      "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:11.363217"
+      "details": "User ID: test-user-1762637284060, Session Token: test_session_1762637...",
+      "timestamp": "2025-11-08T21:28:05.619730"
     },
     {
-      "test": "User Registration for Login Test",
+      "test": "Get Current User (OAuth)",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:11.631399"
+      "timestamp": "2025-11-08T21:28:05.746036"
     },
     {
-      "test": "User Login",
+      "test": "User ID Verification",
       "success": true,
-      "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:11.895528"
+      "details": "Returned user ID matches: test-user-1762637284060",
+      "timestamp": "2025-11-08T21:28:05.746676"
     },
     {
-      "test": "Get Current User",
-      "success": true,
-      "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:11.935305"
-    },
-    {
-      "test": "File Upload and Transcription",
-      "success": true,
-      "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:18.603930"
+      "test": "Database Schema Verification",
+      "success": false,
+      "details": "Users schema: INVALID, Sessions schema: OK",
+      "timestamp": "2025-11-08T21:28:06.483755"
     },
     {
       "test": "Get Transcriptions List",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:18.690242"
+      "timestamp": "2025-11-08T21:28:06.540660"
+    },
+    {
+      "test": "File Upload and Transcription",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-11-08T21:28:10.252205"
+    },
+    {
+      "test": "Get Transcriptions List",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-11-08T21:28:10.296470"
     },
     {
       "test": "Get Single Transcription",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:18.727933"
+      "timestamp": "2025-11-08T21:28:10.338907"
     },
     {
       "test": "Update Speaker",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:18.808411"
+      "timestamp": "2025-11-08T21:28:10.388039"
     },
     {
       "test": "Create Note",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:18.859535"
+      "timestamp": "2025-11-08T21:28:10.431196"
     },
     {
       "test": "Get Notes",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:18.900208"
+      "timestamp": "2025-11-08T21:28:10.474623"
     },
     {
       "test": "Create Annotation",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:18.956308"
+      "timestamp": "2025-11-08T21:28:10.560073"
     },
     {
       "test": "Get Annotations",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:18.995877"
+      "timestamp": "2025-11-08T21:28:10.601020"
     },
     {
       "test": "Delete Transcription",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-10-30T03:03:19.038959"
+      "timestamp": "2025-11-08T21:28:10.642952"
+    },
+    {
+      "test": "OAuth Logout",
+      "success": true,
+      "details": "Status: 200",
+      "timestamp": "2025-11-08T21:28:10.698898"
+    },
+    {
+      "test": "Verify Session Invalidated",
+      "success": false,
+      "details": "Status: 200 (Expected: 401), Error: Unknown error",
+      "timestamp": "2025-11-08T21:28:10.737856"
     }
   ]
 }
