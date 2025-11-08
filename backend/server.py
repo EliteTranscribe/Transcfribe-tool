@@ -31,11 +31,8 @@ db = client[os.environ['DB_NAME']]
 UPLOADS_DIR = ROOT_DIR / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
 
-# JWT and password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
-SECRET_KEY = os.environ.get('SECRET_KEY', 'your-secret-key-change-in-production')
-ALGORITHM = "HS256"
-security = HTTPBearer()
+# Emergent Auth configuration
+EMERGENT_AUTH_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
 
 # AssemblyAI configuration
 aai.settings.api_key = os.environ.get('ASSEMBLYAI_API_KEY')
