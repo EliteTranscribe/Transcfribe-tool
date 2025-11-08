@@ -150,6 +150,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "BUG FIX ATTEMPT 4: Progress made - OAuth callback now executing but authentication failing with 500 error. Backend logs showed KeyError: 'name' on line 269. Issue: existing users have old schema (username/hashed_password) but code expects new OAuth schema (name/picture). Fixed by updating existing users to new OAuth schema when they log in - migrate data, remove old username/password fields, add name/picture from Google."
+      - working: true
+        agent: "main"
+        comment: "✅ OAUTH SSO WORKING! User confirmed authentication successful. However, new issue discovered: delete button on dashboard broken. Troubleshoot agent identified localStorage key mismatch - handleDownload using old 'token' key instead of 'session_token'. Fixed by updating DashboardPage.js line 96 to use session_token."
 
 metadata:
   created_by: "main_agent"
