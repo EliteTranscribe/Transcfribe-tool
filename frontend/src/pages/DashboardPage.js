@@ -338,7 +338,7 @@ const DashboardPage = ({ user, onLogout }) => {
                       </button>
                       
                       {/* Download Dropdown */}
-                      <div className="relative group">
+                      <div className="relative group/download">
                         <button
                           type="button"
                           data-testid={`download-button-${transcription.id}`}
@@ -348,7 +348,7 @@ const DashboardPage = ({ user, onLogout }) => {
                         </button>
                         
                         {/* Dropdown Menu */}
-                        <div className="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all z-10">
+                        <div className="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-gray-200 opacity-0 invisible group-hover/download:opacity-100 group-hover/download:visible transition-all z-10">
                           <div className="py-1">
                             <button
                               onClick={(e) => {
