@@ -10,9 +10,12 @@ import TranscriptionPage from './pages/TranscriptionPage';
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 export const API = `${BACKEND_URL}/api`;
 
-// Axios interceptor for auth token
+// Configure axios to send cookies with requests
+axios.defaults.withCredentials = true;
+
+// Axios interceptor for auth token (fallback to session_token in localStorage)
 axios.interceptors.request.use((config) => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem('session_token');
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
