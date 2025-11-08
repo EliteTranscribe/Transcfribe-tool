@@ -41,12 +41,9 @@ const AuthPage = ({ onLogin }) => {
       // Clean up URL
       window.history.replaceState({}, document.title, window.location.pathname);
 
-      // Login successful
+      // Login successful - React Router will handle navigation automatically
       onLogin(response.data.session_token, response.data.user);
       toast.success('Welcome to Elite TranscribeHub!');
-      
-      // Redirect to dashboard
-      navigate('/');
     } catch (error) {
       console.error('OAuth callback error:', error);
       toast.error(error.response?.data?.detail || 'Authentication failed');
