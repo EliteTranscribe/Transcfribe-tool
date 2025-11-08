@@ -440,24 +440,30 @@ class OAuthTranscriptionAPITester:
         return success
 
     def run_all_tests(self):
-        """Run all API tests"""
-        print("🚀 Starting TranscribeHub API Tests")
+        """Run all OAuth API tests"""
+        print("🚀 Starting TranscribeHub OAuth API Tests")
         print("=" * 50)
         
-        # Authentication tests
-        if not self.test_user_registration():
-            print("❌ Registration failed, stopping tests")
+        # Step 1: Create test user and session in MongoDB
+        if not self.create_test_user_and_session():
+            print("❌ Failed to create test user and session, stopping tests")
             return False
-            
-        self.test_user_login()
-        self.test_get_current_user()
         
-        # Transcription tests
+        # Step 2: Test OAuth authentication endpoints
+        if not self.test_get_current_user():
+            print("❌ OAuth authentication failed, stopping tests")
+            return False
+        
+        # Step 3: Test database schema
+        self.test_verify_database_state()
+        
+        # Step 4: Test protected endpoints
+        self.test_get_transcriptions()  # Should return empty array for new user
+        
+        # Step 5: Test transcription functionality (if AssemblyAI is available)
         upload_success, transcription_id = self.test_file_upload_transcription()
-        if not upload_success:
-            print("❌ File upload failed, skipping dependent tests")
-        else:
-            self.test_get_transcriptions()
+        if upload_success and transcription_id:
+            self.test_get_transcriptions()  # Should now have one transcription
             self.test_get_single_transcription(transcription_id)
             self.test_update_speaker(transcription_id)
             
@@ -471,6 +477,11 @@ class OAuthTranscriptionAPITester:
             
             # Cleanup - delete transcription
             self.test_delete_transcription(transcription_id)
+        else:
+            print("⚠️  File upload failed (likely AssemblyAI API issue), but continuing with other tests")
+        
+        # Step 6: Test logout functionality
+        self.test_logout()
         
         # Print summary
         print("\n" + "=" * 50)
