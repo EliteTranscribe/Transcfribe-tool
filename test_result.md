@@ -147,7 +147,6 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Google OAuth SSO Integration - Backend"
     - "Google OAuth SSO Integration - Frontend"
   stuck_tasks: []
   test_all: false
