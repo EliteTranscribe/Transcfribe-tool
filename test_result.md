@@ -138,6 +138,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "IMPLEMENTED: Replaced login/register forms with 'Sign in with Google' button. Added OAuth callback handling (detects session_id in URL fragment, exchanges for session_token). Updated App.js to use cookies with withCredentials=true. Updated auth check and logout to call new backend endpoints. UI looks clean and professional."
+      - working: "NA"
+        agent: "main"
+        comment: "BUG FIX: User reported OAuth flow completes but redirects back to auth page instead of dashboard. Troubleshoot agent identified race condition - callback wasn't redirecting to dashboard after successful authentication. Fixed by adding useNavigate and navigate('/') call after onLogin() in AuthPage.js handleOAuthCallback function."
 
 metadata:
   created_by: "main_agent"
