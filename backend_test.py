@@ -426,8 +426,8 @@ class OAuthTranscriptionAPITester:
 
     def test_delete_transcription(self, transcription_id):
         """Test deleting a transcription"""
-        if not self.token or not transcription_id:
-            self.log_test("Delete Transcription", False, "No auth token or transcription ID")
+        if not self.session_token or not transcription_id:
+            self.log_test("Delete Transcription", False, "No session token or transcription ID")
             return False
             
         success, response = self.run_test(
