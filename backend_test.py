@@ -215,8 +215,8 @@ class OAuthTranscriptionAPITester:
 
     def test_get_transcriptions(self):
         """Test getting user's transcriptions"""
-        if not self.token:
-            self.log_test("Get Transcriptions", False, "No auth token available")
+        if not self.session_token:
+            self.log_test("Get Transcriptions", False, "No session token available")
             return False
             
         success, response = self.run_test(
