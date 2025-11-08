@@ -123,14 +123,29 @@ backend:
         agent: "testing"
         comment: "COMPREHENSIVE OAUTH TESTING COMPLETED: ✅ Created test user and session via mongosh ✅ GET /api/auth/me returns correct user data with session token ✅ All protected endpoints work with authentication ✅ POST /api/auth/logout properly deletes session and invalidates token ✅ Database schema verified - users collection has OAuth schema (id, email, name, picture) ✅ Sessions have proper 7-day expiry ✅ All transcription endpoints work with OAuth auth ✅ File upload, notes, annotations all functional. Fixed minor issue: logout now properly handles Authorization header tokens. 16/16 tests passed (100% success rate)."
 
-frontend:
-  - task: "Google OAuth SSO Integration - Frontend"
+  - task: "Fix Delete Button on Dashboard (OAuth regression)"
     implemented: true
     working: "NA"
-    file: "AuthPage.js, App.js"
+    file: "DashboardPage.js"
     stuck_count: 0
     priority: "high"
     needs_retesting: true
+    status_history:
+      - working: false
+        agent: "user"
+        comment: "User reported delete button broken after OAuth implementation - unable to delete transcripts from dashboard."
+      - working: "NA"
+        agent: "main"
+        comment: "FIXED: localStorage key mismatch. handleDownload function was using old 'token' key instead of 'session_token'. Updated DashboardPage.js line 96 to use session_token for consistency with OAuth implementation."
+
+frontend:
+  - task: "Google OAuth SSO Integration - Frontend"
+    implemented: true
+    working: true
+    file: "AuthPage.js, App.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
