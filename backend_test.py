@@ -2,14 +2,15 @@ import requests
 import sys
 import json
 import os
+import subprocess
 from datetime import datetime
 from pathlib import Path
 
-class TranscriptionAPITester:
+class OAuthTranscriptionAPITester:
     def __init__(self, base_url="https://transcript-hub-2.preview.emergentagent.com"):
         self.base_url = base_url
         self.api_url = f"{base_url}/api"
-        self.token = None
+        self.session_token = None
         self.user_id = None
         self.tests_run = 0
         self.tests_passed = 0
