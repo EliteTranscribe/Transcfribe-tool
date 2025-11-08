@@ -144,6 +144,9 @@ frontend:
       - working: "NA"
         agent: "main"
         comment: "BUG FIX ATTEMPT 2: Issue persisted. Troubleshoot agent identified React state race condition - navigate('/') was executing before setUser() state update completed. App.js routing checks user state which was still null, causing redirect back to /auth. Fixed by REMOVING navigate('/') call and letting React Router's conditional rendering handle navigation automatically after state updates."
+      - working: "NA"
+        agent: "main"
+        comment: "BUG FIX ATTEMPT 3: Issue STILL persisted. Troubleshoot agent did deep investigation and found ROOT CAUSE - OAuth callback was NEVER executing. Redirect URL was set to '/' but callback handler with useEffect only runs on '/auth' page. The session_id fragment was lost when user landed on '/'. Backend logs confirmed ZERO calls to /api/auth/session. Fixed by changing redirectUrl from window.location.origin + '/' to window.location.origin + '/auth' so Emergent Auth redirects back to /auth where callback handler can process session_id."
 
 metadata:
   created_by: "main_agent"
