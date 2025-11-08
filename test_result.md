@@ -140,7 +140,10 @@ frontend:
         comment: "IMPLEMENTED: Replaced login/register forms with 'Sign in with Google' button. Added OAuth callback handling (detects session_id in URL fragment, exchanges for session_token). Updated App.js to use cookies with withCredentials=true. Updated auth check and logout to call new backend endpoints. UI looks clean and professional."
       - working: "NA"
         agent: "main"
-        comment: "BUG FIX: User reported OAuth flow completes but redirects back to auth page instead of dashboard. Troubleshoot agent identified race condition - callback wasn't redirecting to dashboard after successful authentication. Fixed by adding useNavigate and navigate('/') call after onLogin() in AuthPage.js handleOAuthCallback function."
+        comment: "BUG FIX ATTEMPT 1: User reported OAuth flow completes but redirects back to auth page instead of dashboard. Troubleshoot agent identified race condition - callback wasn't redirecting to dashboard after successful authentication. Fixed by adding useNavigate and navigate('/') call after onLogin() in AuthPage.js handleOAuthCallback function."
+      - working: "NA"
+        agent: "main"
+        comment: "BUG FIX ATTEMPT 2: Issue persisted. Troubleshoot agent identified React state race condition - navigate('/') was executing before setUser() state update completed. App.js routing checks user state which was still null, causing redirect back to /auth. Fixed by REMOVING navigate('/') call and letting React Router's conditional rendering handle navigation automatically after state updates."
 
 metadata:
   created_by: "main_agent"
