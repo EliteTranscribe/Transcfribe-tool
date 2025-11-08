@@ -147,19 +147,26 @@ class OAuthTranscriptionAPITester:
             return False
 
     def test_get_current_user(self):
-        """Test getting current user info"""
-        if not self.token:
-            self.log_test("Get Current User", False, "No auth token available")
+        """Test getting current user info via OAuth"""
+        if not self.session_token:
+            self.log_test("Get Current User (OAuth)", False, "No session token available")
             return False
             
         success, response = self.run_test(
-            "Get Current User",
+            "Get Current User (OAuth)",
             "GET",
             "auth/me",
             200
         )
         
-        return success and 'id' in response
+        if success and 'id' in response:
+            # Verify the returned user ID matches our test user
+            if response['id'] == self.user_id:
+                self.log_test("User ID Verification", True, f"Returned user ID matches: {self.user_id}")
+            else:
+                self.log_test("User ID Verification", False, f"Expected {self.user_id}, got {response['id']}")
+            return True
+        return False
 
     def test_file_upload_transcription(self):
         """Test file upload and transcription"""
