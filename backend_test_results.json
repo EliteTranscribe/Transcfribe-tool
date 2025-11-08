@@ -1,106 +1,106 @@
 {
   "summary": {
     "total_tests": 16,
-    "passed_tests": 14,
-    "success_rate": 87.5,
-    "timestamp": "2025-11-08T21:28:10.738790"
+    "passed_tests": 16,
+    "success_rate": 100.0,
+    "timestamp": "2025-11-08T21:29:07.781092"
   },
   "detailed_results": [
     {
       "test": "Create Test User & Session",
       "success": true,
-      "details": "User ID: test-user-1762637284060, Session Token: test_session_1762637...",
-      "timestamp": "2025-11-08T21:28:05.619730"
+      "details": "User ID: test-user-1762637342556, Session Token: test_session_1762637...",
+      "timestamp": "2025-11-08T21:29:02.929419"
     },
     {
       "test": "Get Current User (OAuth)",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:05.746036"
+      "timestamp": "2025-11-08T21:29:03.018327"
     },
     {
       "test": "User ID Verification",
       "success": true,
-      "details": "Returned user ID matches: test-user-1762637284060",
-      "timestamp": "2025-11-08T21:28:05.746676"
+      "details": "Returned user ID matches: test-user-1762637342556",
+      "timestamp": "2025-11-08T21:29:03.018981"
     },
     {
       "test": "Database Schema Verification",
-      "success": false,
-      "details": "Users schema: INVALID, Sessions schema: OK",
-      "timestamp": "2025-11-08T21:28:06.483755"
+      "success": true,
+      "details": "Users and sessions collections have correct schema",
+      "timestamp": "2025-11-08T21:29:03.756736"
     },
     {
       "test": "Get Transcriptions List",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:06.540660"
+      "timestamp": "2025-11-08T21:29:03.797490"
     },
     {
       "test": "File Upload and Transcription",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.252205"
+      "timestamp": "2025-11-08T21:29:07.322377"
     },
     {
       "test": "Get Transcriptions List",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.296470"
+      "timestamp": "2025-11-08T21:29:07.367846"
     },
     {
       "test": "Get Single Transcription",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.338907"
+      "timestamp": "2025-11-08T21:29:07.409629"
     },
     {
       "test": "Update Speaker",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.388039"
+      "timestamp": "2025-11-08T21:29:07.454398"
     },
     {
       "test": "Create Note",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.431196"
+      "timestamp": "2025-11-08T21:29:07.495513"
     },
     {
       "test": "Get Notes",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.474623"
+      "timestamp": "2025-11-08T21:29:07.536016"
     },
     {
       "test": "Create Annotation",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.560073"
+      "timestamp": "2025-11-08T21:29:07.576023"
     },
     {
       "test": "Get Annotations",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.601020"
+      "timestamp": "2025-11-08T21:29:07.652391"
     },
     {
       "test": "Delete Transcription",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.642952"
+      "timestamp": "2025-11-08T21:29:07.695681"
     },
     {
       "test": "OAuth Logout",
       "success": true,
       "details": "Status: 200",
-      "timestamp": "2025-11-08T21:28:10.698898"
+      "timestamp": "2025-11-08T21:29:07.739478"
     },
     {
       "test": "Verify Session Invalidated",
-      "success": false,
-      "details": "Status: 200 (Expected: 401), Error: Unknown error",
-      "timestamp": "2025-11-08T21:28:10.737856"
+      "success": true,
+      "details": "Status: 401",
+      "timestamp": "2025-11-08T21:29:07.779400"
     }
   ]
 }
