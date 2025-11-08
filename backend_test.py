@@ -82,66 +82,69 @@ class OAuthTranscriptionAPITester:
             self.log_test(name, False, f"Exception: {str(e)}")
             return False, {}
 
-    def test_user_registration(self):
-        """Test user registration"""
-        timestamp = datetime.now().strftime('%H%M%S')
-        user_data = {
-            "username": f"testuser_{timestamp}",
-            "email": f"test_{timestamp}@example.com",
-            "password": "TestPass123!"
-        }
-        
-        success, response = self.run_test(
-            "User Registration",
-            "POST",
-            "auth/register",
-            200,
-            data=user_data
-        )
-        
-        if success and 'access_token' in response:
-            self.token = response['access_token']
-            self.user_id = response['user']['id']
-            return True
-        return False
-
-    def test_user_login(self):
-        """Test user login with existing credentials"""
-        # First register a user
-        timestamp = datetime.now().strftime('%H%M%S')
-        user_data = {
-            "username": f"loginuser_{timestamp}",
-            "email": f"login_{timestamp}@example.com",
-            "password": "LoginPass123!"
-        }
-        
-        # Register
-        success, _ = self.run_test(
-            "User Registration for Login Test",
-            "POST",
-            "auth/register",
-            200,
-            data=user_data
-        )
-        
-        if not success:
+    def create_test_user_and_session(self):
+        """Create test user and session directly in MongoDB using mongosh"""
+        try:
+            timestamp = int(datetime.now().timestamp() * 1000)  # milliseconds
+            
+            mongosh_command = f"""
+            use('transcribe_hub');
+            var userId = 'test-user-{timestamp}';
+            var sessionToken = 'test_session_{timestamp}';
+            var email = 'test.user.{timestamp}@example.com';
+            
+            db.users.insertOne({{
+              id: userId,
+              email: email,
+              name: 'Test User OAuth',
+              picture: 'https://via.placeholder.com/150',
+              created_at: new Date().toISOString()
+            }});
+            
+            db.user_sessions.insertOne({{
+              user_id: userId,
+              session_token: sessionToken,
+              expires_at: new Date(Date.now() + 7*24*60*60*1000).toISOString(),
+              created_at: new Date().toISOString()
+            }});
+            
+            print('SESSION_TOKEN:' + sessionToken);
+            print('USER_ID:' + userId);
+            print('EMAIL:' + email);
+            """
+            
+            result = subprocess.run(
+                ['mongosh', '--eval', mongosh_command],
+                capture_output=True,
+                text=True,
+                timeout=30
+            )
+            
+            if result.returncode != 0:
+                self.log_test("Create Test User & Session", False, f"mongosh failed: {result.stderr}")
+                return False
+            
+            # Parse output to extract session token and user ID
+            output_lines = result.stdout.split('\n')
+            for line in output_lines:
+                if line.startswith('SESSION_TOKEN:'):
+                    self.session_token = line.replace('SESSION_TOKEN:', '')
+                elif line.startswith('USER_ID:'):
+                    self.user_id = line.replace('USER_ID:', '')
+            
+            if self.session_token and self.user_id:
+                self.log_test("Create Test User & Session", True, f"User ID: {self.user_id}, Session Token: {self.session_token[:20]}...")
+                return True
+            else:
+                self.log_test("Create Test User & Session", False, "Failed to extract session token or user ID")
+                return False
+                
+        except subprocess.TimeoutExpired:
+            self.log_test("Create Test User & Session", False, "mongosh command timed out")
             return False
-        
-        # Now test login
-        login_data = {
-            "email": user_data["email"],
-            "password": user_data["password"]
-        }
-        
-        success, response = self.run_test(
-            "User Login",
-            "POST",
-            "auth/login",
-            200,
-            data=login_data
-        )
-        
-        return success and 'access_token' in response
+        except Exception as e:
+            self.log_test("Create Test User & Session", False, f"Exception: {str(e)}")
+            return False
 
     def test_get_current_user(self):
         """Test getting current user info"""
