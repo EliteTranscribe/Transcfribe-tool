@@ -125,11 +125,11 @@ backend:
 
   - task: "Fix Delete Button on Dashboard (OAuth regression)"
     implemented: true
-    working: "NA"
+    working: true
     file: "DashboardPage.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "user"
@@ -137,6 +137,12 @@ backend:
       - working: "NA"
         agent: "main"
         comment: "FIXED: localStorage key mismatch. handleDownload function was using old 'token' key instead of 'session_token'. Updated DashboardPage.js line 96 to use session_token for consistency with OAuth implementation."
+      - working: true
+        agent: "user"
+        comment: "User confirmed delete button working. New issue: hovering over any icon (link, download, trash) triggers download dropdown menu."
+      - working: true
+        agent: "main"
+        comment: "FIXED: Dropdown hover issue. Problem was Card element had 'group' class causing all nested group-hover elements to trigger together. Changed download dropdown to use scoped group variant 'group/download' and 'group-hover/download:' classes. Now only download icon triggers its dropdown."
 
 frontend:
   - task: "Google OAuth SSO Integration - Frontend"
