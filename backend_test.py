@@ -493,7 +493,7 @@ class OAuthTranscriptionAPITester:
         return self.tests_passed == self.tests_run
 
 def main():
-    tester = TranscriptionAPITester()
+    tester = OAuthTranscriptionAPITester()
     success = tester.run_all_tests()
     
     # Save detailed results
