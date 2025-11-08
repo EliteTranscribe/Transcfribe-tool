@@ -1,38 +1,59 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { API } from '../App';
 import { Button } from '../components/ui/button';
-import { Input } from '../components/ui/input';
-import { Label } from '../components/ui/label';
 import { toast } from 'sonner';
 
 const AuthPage = ({ onLogin }) => {
-  const [isLogin, setIsLogin] = useState(true);
-  const [formData, setFormData] = useState({
-    username: '',
-    email: '',
-    password: '',
-  });
   const [loading, setLoading] = useState(false);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  useEffect(() => {
+    // Check if we have a session_id in the URL fragment
+    const hash = window.location.hash;
+    if (hash && hash.includes('session_id=')) {
+      handleOAuthCallback(hash);
+    }
+  }, []);
+
+  const handleOAuthCallback = async (hash) => {
     setLoading(true);
-
+    
     try {
-      const endpoint = isLogin ? '/auth/login' : '/auth/register';
-      const payload = isLogin
-        ? { email: formData.email, password: formData.password }
-        : formData;
+      // Extract session_id from URL fragment
+      const params = new URLSearchParams(hash.substring(1));
+      const sessionId = params.get('session_id');
+      
+      if (!sessionId) {
+        toast.error('Invalid authentication response');
+        setLoading(false);
+        return;
+      }
 
-      const response = await axios.post(`${API}${endpoint}`, payload);
-      onLogin(response.data.access_token, response.data.user);
-      toast.success(isLogin ? 'Welcome back!' : 'Account created successfully!');
+      // Exchange session_id for session_token with our backend
+      const response = await axios.post(`${API}/auth/session`, {
+        session_id: sessionId
+      }, {
+        withCredentials: true  // Important for cookies
+      });
+
+      // Clean up URL
+      window.history.replaceState({}, document.title, window.location.pathname);
+
+      // Login successful
+      onLogin(response.data.session_token, response.data.user);
+      toast.success('Welcome to Elite TranscribeHub!');
     } catch (error) {
+      console.error('OAuth callback error:', error);
       toast.error(error.response?.data?.detail || 'Authentication failed');
-    } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleLogin = () => {
+    // Redirect URL should point to the dashboard (main app)
+    const redirectUrl = window.location.origin + '/';
+    const authUrl = `https://auth.emergentagent.com/?redirect=${encodeURIComponent(redirectUrl)}`;
+    window.location.href = authUrl;
   };
 
   return (
