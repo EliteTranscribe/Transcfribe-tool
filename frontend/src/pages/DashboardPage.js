@@ -388,7 +388,10 @@ const DashboardPage = ({ user, onLogout }) => {
                       <button
                         type="button"
                         data-testid={`delete-button-${transcription.id}`}
-                        onClick={() => handleDelete(transcription.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(transcription.id);
+                        }}
                         className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors"
                       >
                         <Trash2 className="w-5 h-5" />
