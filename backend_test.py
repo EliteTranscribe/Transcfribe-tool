@@ -39,8 +39,8 @@ class OAuthTranscriptionAPITester:
         """Run a single API test"""
         url = f"{self.api_url}/{endpoint}"
         headers = {'Content-Type': 'application/json'}
-        if self.token:
-            headers['Authorization'] = f'Bearer {self.token}'
+        if self.session_token:
+            headers['Authorization'] = f'Bearer {self.session_token}'
 
         try:
             if method == 'GET':
