@@ -243,6 +243,85 @@ class OAuthTranscriptionAPITester:
         
         return success and 'id' in response
 
+    def test_logout(self):
+        """Test OAuth logout functionality"""
+        if not self.session_token:
+            self.log_test("OAuth Logout", False, "No session token available")
+            return False
+            
+        success, response = self.run_test(
+            "OAuth Logout",
+            "POST",
+            "auth/logout",
+            200
+        )
+        
+        if success:
+            # Test that the session is now invalid
+            invalid_success, invalid_response = self.run_test(
+                "Verify Session Invalidated",
+                "GET",
+                "auth/me",
+                401  # Should return 401 after logout
+            )
+            return invalid_success  # Success means we got 401 as expected
+        return False
+
+    def test_verify_database_state(self):
+        """Verify database collections have correct schema"""
+        try:
+            # Check users collection
+            users_command = """
+            use('transcribe_hub');
+            var user = db.users.findOne({}, {_id: 0});
+            if (user && user.id && user.email && user.name) {
+                print('USERS_SCHEMA:OK');
+            } else {
+                print('USERS_SCHEMA:INVALID');
+            }
+            """
+            
+            result = subprocess.run(
+                ['mongosh', '--eval', users_command],
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+            
+            users_ok = 'USERS_SCHEMA:OK' in result.stdout
+            
+            # Check user_sessions collection
+            sessions_command = """
+            use('transcribe_hub');
+            var session = db.user_sessions.findOne({}, {_id: 0});
+            if (session && session.user_id && session.session_token && session.expires_at) {
+                print('SESSIONS_SCHEMA:OK');
+            } else {
+                print('SESSIONS_SCHEMA:INVALID');
+            }
+            """
+            
+            result = subprocess.run(
+                ['mongosh', '--eval', sessions_command],
+                capture_output=True,
+                text=True,
+                timeout=10
+            )
+            
+            sessions_ok = 'SESSIONS_SCHEMA:OK' in result.stdout
+            
+            if users_ok and sessions_ok:
+                self.log_test("Database Schema Verification", True, "Users and sessions collections have correct schema")
+                return True
+            else:
+                details = f"Users schema: {'OK' if users_ok else 'INVALID'}, Sessions schema: {'OK' if sessions_ok else 'INVALID'}"
+                self.log_test("Database Schema Verification", False, details)
+                return False
+                
+        except Exception as e:
+            self.log_test("Database Schema Verification", False, f"Exception: {str(e)}")
+            return False
+
     def test_update_speaker(self, transcription_id):
         """Test updating speaker information"""
         if not self.token or not transcription_id:
