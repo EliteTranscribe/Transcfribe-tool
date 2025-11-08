@@ -384,8 +384,8 @@ class OAuthTranscriptionAPITester:
 
     def test_create_annotation(self, transcription_id):
         """Test creating an annotation"""
-        if not self.token or not transcription_id:
-            self.log_test("Create Annotation", False, "No auth token or transcription ID")
+        if not self.session_token or not transcription_id:
+            self.log_test("Create Annotation", False, "No session token or transcription ID")
             return False, None
             
         annotation_data = {
