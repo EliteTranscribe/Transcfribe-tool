@@ -345,8 +345,8 @@ class OAuthTranscriptionAPITester:
 
     def test_create_note(self, transcription_id):
         """Test creating a note"""
-        if not self.token or not transcription_id:
-            self.log_test("Create Note", False, "No auth token or transcription ID")
+        if not self.session_token or not transcription_id:
+            self.log_test("Create Note", False, "No session token or transcription ID")
             return False, None
             
         note_data = {
