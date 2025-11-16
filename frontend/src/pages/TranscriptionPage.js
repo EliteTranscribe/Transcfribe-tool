@@ -666,15 +666,43 @@ const TranscriptionPage = ({ user, onLogout }) => {
                         🎵 {formatTime(segment.start)}
                       </Button>
                     </div>
-                    <p className="text-gray-700 leading-relaxed">
-                      {segment.words && segment.words.length > 0 ? (
-                        // Render word-level clickable text with annotations
-                        segment.words.map((word, wordIdx) => renderWordWithAnnotations(word, wordIdx, segment))
-                      ) : (
-                        // Fallback to plain text if no word data
-                        segment.text
+                    <div className="relative">
+                      <div
+                        contentEditable={true}
+                        suppressContentEditableWarning={true}
+                        onInput={(e) => handleSegmentTextChange(segment.id, e.currentTarget.textContent)}
+                        onBlur={(e) => handleSegmentTextChange(segment.id, e.currentTarget.textContent)}
+                        className="text-gray-700 leading-relaxed outline-none focus:bg-blue-50 p-2 rounded border border-transparent focus:border-blue-300 transition-colors cursor-text"
+                        style={{ minHeight: '2.5rem' }}
+                      >
+                        {segment.text}
+                      </div>
+                      
+                      {/* Show annotations as removable badges */}
+                      {getAnnotationsForSegment(segment.id).length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {getAnnotationsForSegment(segment.id).map((annotation) => (
+                            <div
+                              key={annotation.id}
+                              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs ${
+                                annotation.annotation_type === 'highlight' 
+                                  ? 'bg-yellow-200 text-yellow-900' 
+                                  : 'bg-red-100 text-red-900 line-through'
+                              }`}
+                            >
+                              <span className="truncate max-w-[200px]">{annotation.text}</span>
+                              <button
+                                onClick={() => handleRemoveAnnotation(annotation.id)}
+                                className="hover:bg-black/10 rounded p-0.5 transition-colors"
+                                title="Remove annotation"
+                              >
+                                ✕
+                              </button>
+                            </div>
+                          ))}
+                        </div>
                       )}
-                    </p>
+                    </div>
                   </div>
                 ))}
               </div>
