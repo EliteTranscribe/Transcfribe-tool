@@ -804,7 +804,8 @@ async def update_note(note_id: str, note_update: NoteCreate, current_user: dict 
 
 @api_router.delete("/notes/{note_id}")
 async def delete_note(note_id: str, current_user: dict = Depends(get_current_user)):
-    result = await db.notes.delete_one({"id": note_id, "user_id": current_user['id']})
+    # Allow any authenticated user to delete notes (shared library)
+    result = await db.notes.delete_one({"id": note_id})
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Note not found")
