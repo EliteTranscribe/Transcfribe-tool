@@ -353,57 +353,59 @@ const TranscriptionPage = ({ user, onLogout }) => {
     }
   };
 
-  const renderTextWithAnnotations = (segment) => {
-    const segmentAnnotations = getAnnotationsForSegment(segment.id);
-    if (segmentAnnotations.length === 0) {
-      return segment.text;
-    }
-
-    const text = segment.text;
-    const parts = [];
-    let lastIndex = 0;
-
-    // Sort annotations by their start_offset
-    const sortedAnnotations = [...segmentAnnotations].sort(
-      (a, b) => a.start_offset - b.start_offset
-    );
-
-    sortedAnnotations.forEach((annotation, idx) => {
-      const { start_offset, end_offset, annotation_type } = annotation;
-
-      // Skip if this annotation overlaps with previous (already processed)
-      if (start_offset < lastIndex) {
-        return;
+  const renderTextWithAnnotations = useMemo(() => {
+    return (segment) => {
+      const segmentAnnotations = getAnnotationsForSegment(segment.id);
+      if (segmentAnnotations.length === 0) {
+        return <span>{segment.text}</span>;
       }
 
-      // Add text before annotation (if any)
-      if (start_offset > lastIndex) {
-        parts.push(
-          <span key={`text-${idx}-${lastIndex}`}>{text.substring(lastIndex, start_offset)}</span>
-        );
-      }
+      const text = segment.text;
+      const parts = [];
+      let lastIndex = 0;
 
-      // Add annotated text using offsets
-      const style = annotation_type === 'highlight' 
-        ? { backgroundColor: '#fef08a', padding: '2px 0' } 
-        : { textDecoration: 'line-through', color: '#dc2626' };
-      
-      parts.push(
-        <span key={`annotation-${annotation.id}`} style={style}>
-          {text.substring(start_offset, end_offset)}
-        </span>
+      // Sort annotations by their start_offset
+      const sortedAnnotations = [...segmentAnnotations].sort(
+        (a, b) => a.start_offset - b.start_offset
       );
 
-      lastIndex = end_offset;
-    });
+      sortedAnnotations.forEach((annotation, idx) => {
+        const { start_offset, end_offset, annotation_type } = annotation;
 
-    // Add remaining text
-    if (lastIndex < text.length) {
-      parts.push(<span key={`text-final-${lastIndex}`}>{text.substring(lastIndex)}</span>);
-    }
+        // Skip if this annotation overlaps with previous (already processed)
+        if (start_offset < lastIndex) {
+          return;
+        }
 
-    return <>{parts}</>;
-  };
+        // Add text before annotation (if any)
+        if (start_offset > lastIndex) {
+          parts.push(
+            <span key={`text-${idx}-${lastIndex}`}>{text.substring(lastIndex, start_offset)}</span>
+          );
+        }
+
+        // Add annotated text using offsets
+        const style = annotation_type === 'highlight' 
+          ? { backgroundColor: '#fef08a', padding: '2px 0' } 
+          : { textDecoration: 'line-through', color: '#dc2626' };
+        
+        parts.push(
+          <span key={`annotation-${annotation.id}`} style={style}>
+            {text.substring(start_offset, end_offset)}
+          </span>
+        );
+
+        lastIndex = end_offset;
+      });
+
+      // Add remaining text
+      if (lastIndex < text.length) {
+        parts.push(<span key={`text-final-${lastIndex}`}>{text.substring(lastIndex)}</span>);
+      }
+
+      return <>{parts}</>;
+    };
+  }, [annotations]); // Re-create function when annotations change
 
   const isWordInAnnotation = (word, annotation, segmentText) => {
     // Check if this specific word is part of the annotation
