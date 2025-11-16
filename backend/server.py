@@ -779,7 +779,8 @@ async def get_notes(transcription_id: str, current_user: dict = Depends(get_curr
 
 @api_router.put("/notes/{note_id}", response_model=Note)
 async def update_note(note_id: str, note_update: NoteCreate, current_user: dict = Depends(get_current_user)):
-    note = await db.notes.find_one({"id": note_id, "user_id": current_user['id']}, {"_id": 0})
+    # Allow any authenticated user to update notes (shared library)
+    note = await db.notes.find_one({"id": note_id}, {"_id": 0})
     
     if not note:
         raise HTTPException(status_code=404, detail="Note not found")
