@@ -199,6 +199,36 @@ const TranscriptionPage = ({ user, onLogout }) => {
     }
   };
 
+  const handleSegmentTextChange = (segmentId, newText) => {
+    // Clear existing timeout
+    if (autoSaveTimeoutRef.current) {
+      clearTimeout(autoSaveTimeoutRef.current);
+    }
+
+    // Update local state immediately for responsiveness
+    const updatedSegments = transcription.segments.map(seg => 
+      seg.id === segmentId ? { ...seg, text: newText } : seg
+    );
+    setTranscription({ ...transcription, segments: updatedSegments });
+
+    // Set new timeout for auto-save (5 seconds after user stops typing)
+    autoSaveTimeoutRef.current = setTimeout(() => {
+      saveTranscription(updatedSegments);
+    }, 5000);
+  };
+
+  const saveTranscription = async (segments) => {
+    try {
+      await axios.put(`${API}/transcriptions/${id}`, {
+        segments: segments
+      });
+      toast.success('Changes saved');
+    } catch (error) {
+      console.error('Failed to save transcription:', error);
+      toast.error('Failed to save changes');
+    }
+  };
+
   const handleTextSelection = () => {
     const selection = window.getSelection();
     const text = selection.toString().trim();
