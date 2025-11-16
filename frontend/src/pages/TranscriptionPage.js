@@ -410,16 +410,27 @@ const TranscriptionPage = ({ user, onLogout }) => {
               </p>
             </div>
           </div>
-          <Button
-            type="button"
-            data-testid="delete-transcription-button"
-            variant="ghost"
-            onClick={handleDeleteTranscription}
-            className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
-          >
-            <Trash2 className="w-4 h-4" />
-            Delete
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant={isEditMode ? "default" : "outline"}
+              onClick={() => setIsEditMode(!isEditMode)}
+              className="flex items-center gap-2"
+            >
+              <Edit2 className="w-4 h-4" />
+              {isEditMode ? 'Done Editing' : 'Edit Mode'}
+            </Button>
+            <Button
+              type="button"
+              data-testid="delete-transcription-button"
+              variant="ghost"
+              onClick={handleDeleteTranscription}
+              className="flex items-center gap-2 text-red-600 hover:text-red-700 hover:bg-red-50"
+            >
+              <Trash2 className="w-4 h-4" />
+              Delete
+            </Button>
+          </div>
         </div>
       </header>
 
