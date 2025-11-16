@@ -625,8 +625,9 @@ async def download_docx(transcription_id: str, current_user: dict = Depends(get_
 
 @api_router.get("/transcriptions/{transcription_id}/download/pdf")
 async def download_pdf(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    # Allow any authenticated user to download (shared library)
     transcription = await db.transcriptions.find_one(
-        {"id": transcription_id, "user_id": current_user['id']},
+        {"id": transcription_id},
         {"_id": 0}
     )
     
