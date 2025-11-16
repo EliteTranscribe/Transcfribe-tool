@@ -330,6 +330,58 @@ const TranscriptionPage = ({ user, onLogout }) => {
     }
   };
 
+  const renderTextWithAnnotations = (segment) => {
+    const segmentAnnotations = getAnnotationsForSegment(segment.id);
+    if (segmentAnnotations.length === 0) {
+      return segment.text;
+    }
+
+    const text = segment.text;
+    const parts = [];
+    let lastIndex = 0;
+
+    // Sort annotations by their position in the text
+    const sortedAnnotations = segmentAnnotations
+      .map(a => ({
+        ...a,
+        startIndex: text.indexOf(a.text),
+      }))
+      .filter(a => a.startIndex !== -1)
+      .sort((a, b) => a.startIndex - b.startIndex);
+
+    sortedAnnotations.forEach((annotation) => {
+      const { text: annotatedText, startIndex, annotation_type } = annotation;
+      const endIndex = startIndex + annotatedText.length;
+
+      // Add text before annotation
+      if (startIndex > lastIndex) {
+        parts.push(
+          <span key={`text-${lastIndex}`}>{text.substring(lastIndex, startIndex)}</span>
+        );
+      }
+
+      // Add annotated text
+      const style = annotation_type === 'highlight' 
+        ? { backgroundColor: '#fef08a' } 
+        : { textDecoration: 'line-through', color: '#dc2626' };
+      
+      parts.push(
+        <span key={`annotation-${annotation.id}`} style={style}>
+          {annotatedText}
+        </span>
+      );
+
+      lastIndex = endIndex;
+    });
+
+    // Add remaining text
+    if (lastIndex < text.length) {
+      parts.push(<span key={`text-${lastIndex}`}>{text.substring(lastIndex)}</span>);
+    }
+
+    return parts;
+  };
+
   const isWordInAnnotation = (word, annotation, segmentText) => {
     // Check if this specific word is part of the annotation
     // by finding the word's position in the segment text
