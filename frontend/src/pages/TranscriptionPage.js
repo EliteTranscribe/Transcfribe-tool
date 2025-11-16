@@ -654,36 +654,58 @@ const TranscriptionPage = ({ user, onLogout }) => {
                         🎵 {formatTime(segment.start)}
                       </Button>
                     </div>
-                    {editingSegmentId === segment.id ? (
-                      // Edit mode - simple contentEditable for plain text editing
-                      <div
-                        contentEditable={true}
-                        suppressContentEditableWarning={true}
-                        onBlur={(e) => {
-                          handleSegmentTextChange(segment.id, e.currentTarget.textContent);
-                          setEditingSegmentId(null);
-                        }}
-                        className="text-gray-700 leading-relaxed outline-none bg-blue-50 p-2 rounded border border-blue-300 cursor-text"
-                        autoFocus
-                      >
-                        {segment.text}
-                      </div>
-                    ) : (
-                      // Display mode - shows annotations
-                      <p 
-                        className="text-gray-700 leading-relaxed cursor-text hover:bg-gray-50 p-2 rounded"
-                        onClick={() => setEditingSegmentId(segment.id)}
-                        onMouseUp={handleTextSelection}
-                      >
-                        {segment.words && segment.words.length > 0 ? (
-                          // Render word-level clickable text with annotations
-                          segment.words.map((word, wordIdx) => renderWordWithAnnotations(word, wordIdx, segment))
-                        ) : (
-                          // Fallback to plain text if no word data
-                          segment.text
-                        )}
-                      </p>
-                    )}
+                    <div className="space-y-2">
+                      {editingSegmentId === segment.id ? (
+                        // Edit mode - simple contentEditable for plain text editing
+                        <div>
+                          <div
+                            contentEditable={true}
+                            suppressContentEditableWarning={true}
+                            onBlur={(e) => {
+                              handleSegmentTextChange(segment.id, e.currentTarget.textContent);
+                              setEditingSegmentId(null);
+                            }}
+                            className="text-gray-700 leading-relaxed outline-none bg-blue-50 p-2 rounded border border-blue-300 cursor-text"
+                            autoFocus
+                          >
+                            {segment.text}
+                          </div>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setEditingSegmentId(null)}
+                            className="mt-2"
+                          >
+                            Cancel
+                          </Button>
+                        </div>
+                      ) : (
+                        // Display mode - shows annotations
+                        <div>
+                          <p 
+                            className="text-gray-700 leading-relaxed"
+                            onMouseUp={handleTextSelection}
+                          >
+                            {segment.words && segment.words.length > 0 ? (
+                              // Render word-level clickable text with annotations
+                              segment.words.map((word, wordIdx) => renderWordWithAnnotations(word, wordIdx, segment))
+                            ) : (
+                              // Fallback to plain text if no word data
+                              segment.text
+                            )}
+                          </p>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setEditingSegmentId(segment.id)}
+                            className="mt-1 text-xs"
+                          >
+                            <Edit2 className="w-3 h-3 mr-1" />
+                            Edit Text
+                          </Button>
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ))}
               </div>
