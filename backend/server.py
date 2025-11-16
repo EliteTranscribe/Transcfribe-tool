@@ -763,8 +763,9 @@ async def create_note(note_input: NoteCreate, current_user: dict = Depends(get_c
 
 @api_router.get("/notes/{transcription_id}", response_model=List[Note])
 async def get_notes(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    # Return all notes for shared library access (not filtered by user_id)
     notes = await db.notes.find(
-        {"transcription_id": transcription_id, "user_id": current_user['id']},
+        {"transcription_id": transcription_id},
         {"_id": 0}
     ).sort("created_at", 1).to_list(1000)
     
