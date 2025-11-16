@@ -769,31 +769,6 @@ const TranscriptionPage = ({ user, onLogout }) => {
                           dangerouslySetInnerHTML={{ __html: renderTextWithAnnotationsHTML(segment) }}
                         />
                       )}
-                      
-                      {/* Show annotations as removable badges */}
-                      {getAnnotationsForSegment(segment.id).length > 0 && (
-                        <div className="mt-2 flex flex-wrap gap-2">
-                          {getAnnotationsForSegment(segment.id).map((annotation) => (
-                            <div
-                              key={annotation.id}
-                              className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs ${
-                                annotation.annotation_type === 'highlight' 
-                                  ? 'bg-yellow-200 text-yellow-900' 
-                                  : 'bg-red-100 text-red-900 line-through'
-                              }`}
-                            >
-                              <span className="truncate max-w-[200px]">{annotation.text}</span>
-                              <button
-                                onClick={() => handleRemoveAnnotation(annotation.id)}
-                                className="hover:bg-black/10 rounded p-0.5 transition-colors"
-                                title="Remove annotation"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
                     </div>
                   </div>
                 ))}
