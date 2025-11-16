@@ -222,6 +222,8 @@ const TranscriptionPage = ({ user, onLogout }) => {
       await axios.put(`${API}/transcriptions/${id}`, {
         segments: segments
       });
+      // Update state after successful save
+      setTranscription({ ...transcription, segments: segments });
       toast.success('Changes saved');
     } catch (error) {
       console.error('Failed to save transcription:', error);
