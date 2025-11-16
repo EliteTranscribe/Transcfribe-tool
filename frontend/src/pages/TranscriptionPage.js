@@ -353,14 +353,14 @@ const TranscriptionPage = ({ user, onLogout }) => {
     }
   };
 
-  const renderTextWithAnnotations = (segment) => {
+  const renderTextWithAnnotationsHTML = (segment) => {
     const segmentAnnotations = getAnnotationsForSegment(segment.id);
     if (segmentAnnotations.length === 0) {
       return segment.text;
     }
 
     const text = segment.text;
-    const parts = [];
+    let html = '';
     let lastIndex = 0;
 
     // Sort annotations by their start_offset
@@ -368,7 +368,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
       (a, b) => a.start_offset - b.start_offset
     );
 
-    sortedAnnotations.forEach((annotation, idx) => {
+    sortedAnnotations.forEach((annotation) => {
       const { start_offset, end_offset, annotation_type } = annotation;
 
       // Skip if this annotation overlaps with previous (already processed)
@@ -378,31 +378,25 @@ const TranscriptionPage = ({ user, onLogout }) => {
 
       // Add text before annotation (if any)
       if (start_offset > lastIndex) {
-        parts.push(
-          <span key={`text-${segment.id}-${idx}-${lastIndex}`}>{text.substring(lastIndex, start_offset)}</span>
-        );
+        html += text.substring(lastIndex, start_offset);
       }
 
-      // Add annotated text using offsets with more specific classes
-      const className = annotation_type === 'highlight' 
-        ? 'bg-yellow-200' 
-        : 'line-through text-red-600';
+      // Add annotated text with inline styles (more reliable than classes)
+      const style = annotation_type === 'highlight' 
+        ? 'background-color: #fef08a; padding: 2px 0;' 
+        : 'text-decoration: line-through; color: #dc2626;';
       
-      parts.push(
-        <span key={`annotation-${segment.id}-${annotation.id}`} className={className}>
-          {text.substring(start_offset, end_offset)}
-        </span>
-      );
+      html += `<span style="${style}">${text.substring(start_offset, end_offset)}</span>`;
 
       lastIndex = end_offset;
     });
 
     // Add remaining text
     if (lastIndex < text.length) {
-      parts.push(<span key={`text-final-${segment.id}-${lastIndex}`}>{text.substring(lastIndex)}</span>);
+      html += text.substring(lastIndex);
     }
 
-    return <div className="inline">{parts}</div>;
+    return html;
   };
 
   const isWordInAnnotation = (word, annotation, segmentText) => {
