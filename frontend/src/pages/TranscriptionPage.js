@@ -666,7 +666,6 @@ const TranscriptionPage = ({ user, onLogout }) => {
                             suppressContentEditableWarning={true}
                             onBlur={(e) => {
                               handleSegmentTextChange(segment.id, e.currentTarget.textContent);
-                              setEditingSegmentId(null);
                             }}
                             className="text-gray-700 leading-relaxed outline-none bg-blue-50 p-2 rounded border border-blue-300 cursor-text"
                             autoFocus
