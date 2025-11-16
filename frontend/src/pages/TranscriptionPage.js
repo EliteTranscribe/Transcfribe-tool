@@ -311,8 +311,9 @@ const TranscriptionPage = ({ user, onLogout }) => {
         annotation_type: 'strikethrough',
         color: '#ef4444',  // Red color for strikethrough
       });
-      setAnnotations([...annotations, response.data]);
-      setRefreshKey(prev => prev + 1); // Force re-render
+      // Create new array reference to trigger React re-render
+      const newAnnotations = [...annotations, response.data];
+      setAnnotations(newAnnotations);
       toast.success('Text marked with strikethrough');
       setSelectedText(null);
       window.getSelection().removeAllRanges();
