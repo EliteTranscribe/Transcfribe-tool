@@ -512,8 +512,9 @@ async def update_speaker(transcription_id: str, update: SpeakerUpdate, current_u
 
 @api_router.delete("/transcriptions/{transcription_id}")
 async def delete_transcription(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    # Allow any authenticated user to delete any transcription (shared library)
     transcription = await db.transcriptions.find_one(
-        {"id": transcription_id, "user_id": current_user['id']},
+        {"id": transcription_id},
         {"_id": 0}
     )
     
