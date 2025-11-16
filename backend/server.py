@@ -723,8 +723,9 @@ async def create_annotation(annotation_input: AnnotationCreate, current_user: di
 
 @api_router.get("/annotations/{transcription_id}", response_model=List[Annotation])
 async def get_annotations(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    # Return all annotations for shared library access (not filtered by user_id)
     annotations = await db.annotations.find(
-        {"transcription_id": transcription_id, "user_id": current_user['id']},
+        {"transcription_id": transcription_id},
         {"_id": 0}
     ).to_list(1000)
     
