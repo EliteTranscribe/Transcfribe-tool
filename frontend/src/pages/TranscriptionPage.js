@@ -28,6 +28,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
   const [currentTime, setCurrentTime] = useState(0);
   const [editingSegmentId, setEditingSegmentId] = useState(null);
   const [editedText, setEditedText] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
   const autoSaveTimeoutRef = useRef(null);
 
   useEffect(() => {
