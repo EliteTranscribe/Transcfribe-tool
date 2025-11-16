@@ -106,10 +106,10 @@ class Transcription(BaseModel):
     user_id: str
     filename: str
     file_path: str
-    file_url: str
+    file_url: Optional[str] = None
     duration: float
     language: str
-    full_text: str
+    full_text: Optional[str] = None
     segments: List[TranscriptionSegment]
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
