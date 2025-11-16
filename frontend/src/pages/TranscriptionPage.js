@@ -755,14 +755,12 @@ const TranscriptionPage = ({ user, onLogout }) => {
                       ) : (
                         // Display mode - shows highlights/strikethroughs
                         <div
-                          key={`display-${segment.id}-${getAnnotationsForSegment(segment.id).map(a => a.id).join('-')}`}
                           onClick={() => setEditingSegmentId(segment.id)}
                           onMouseUp={handleTextSelection}
                           className="text-gray-700 leading-relaxed p-2 rounded border border-transparent hover:border-gray-300 transition-colors cursor-text"
                           style={{ minHeight: '2.5rem' }}
-                        >
-                          {renderTextWithAnnotations(segment)}
-                        </div>
+                          dangerouslySetInnerHTML={{ __html: renderTextWithAnnotationsHTML(segment) }}
+                        />
                       )}
                       
                       {/* Show annotations as removable badges */}
