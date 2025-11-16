@@ -365,13 +365,18 @@ const TranscriptionPage = ({ user, onLogout }) => {
       (a, b) => a.start_offset - b.start_offset
     );
 
-    sortedAnnotations.forEach((annotation) => {
-      const { start_offset, end_offset, annotation_type, text: annotatedText } = annotation;
+    sortedAnnotations.forEach((annotation, idx) => {
+      const { start_offset, end_offset, annotation_type } = annotation;
 
-      // Add text before annotation
+      // Skip if this annotation overlaps with previous (already processed)
+      if (start_offset < lastIndex) {
+        return;
+      }
+
+      // Add text before annotation (if any)
       if (start_offset > lastIndex) {
         parts.push(
-          <span key={`text-${lastIndex}`}>{text.substring(lastIndex, start_offset)}</span>
+          <span key={`text-${idx}-${lastIndex}`}>{text.substring(lastIndex, start_offset)}</span>
         );
       }
 
@@ -391,7 +396,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
 
     // Add remaining text
     if (lastIndex < text.length) {
-      parts.push(<span key={`text-${lastIndex}`}>{text.substring(lastIndex)}</span>);
+      parts.push(<span key={`text-final-${lastIndex}`}>{text.substring(lastIndex)}</span>);
     }
 
     return <>{parts}</>;
