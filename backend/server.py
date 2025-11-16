@@ -459,8 +459,9 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
 
 @api_router.get("/transcriptions", response_model=List[Transcription])
 async def get_transcriptions(current_user: dict = Depends(get_current_user)):
+    # Return ALL transcriptions for shared library access (not filtered by user_id)
     transcriptions = await db.transcriptions.find(
-        {"user_id": current_user['id']},
+        {},
         {"_id": 0}
     ).sort("created_at", -1).to_list(100)
     
