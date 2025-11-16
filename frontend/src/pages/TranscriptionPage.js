@@ -215,9 +215,6 @@ const TranscriptionPage = ({ user, onLogout }) => {
     autoSaveTimeoutRef.current = setTimeout(() => {
       saveTranscription(updatedSegments);
     }, 5000);
-    
-    // Exit edit mode
-    setEditingSegmentId(null);
   };
 
   const saveTranscription = async (segments) => {
