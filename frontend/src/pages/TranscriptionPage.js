@@ -343,8 +343,9 @@ const TranscriptionPage = ({ user, onLogout }) => {
   const handleRemoveAnnotation = async (annotationId) => {
     try {
       await axios.delete(`${API}/annotations/${annotationId}`);
-      setAnnotations(annotations.filter(a => a.id !== annotationId));
-      setRefreshKey(prev => prev + 1); // Force re-render
+      // Create new array reference to trigger React re-render
+      const newAnnotations = annotations.filter(a => a.id !== annotationId);
+      setAnnotations(newAnnotations);
       toast.success('Annotation removed');
     } catch (error) {
       console.error('Failed to remove annotation:', error);
