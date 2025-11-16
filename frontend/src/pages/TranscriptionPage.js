@@ -26,16 +26,6 @@ const TranscriptionPage = ({ user, onLogout }) => {
   const [originalSpeakerLabel, setOriginalSpeakerLabel] = useState('');
   const [selectedText, setSelectedText] = useState(null);
   const [currentTime, setCurrentTime] = useState(0);
-  const [editingSegmentId, setEditingSegmentId] = useState(null);
-  const [editedText, setEditedText] = useState('');
-  const [refreshKey, setRefreshKey] = useState(0);
-  const [annotationTrigger, setAnnotationTrigger] = useState(0);
-  const autoSaveTimeoutRef = useRef(null);
-
-  // Force re-render when annotations change
-  useEffect(() => {
-    setAnnotationTrigger(prev => prev + 1);
-  }, [annotations]);
 
   useEffect(() => {
     fetchData();
@@ -207,37 +197,6 @@ const TranscriptionPage = ({ user, onLogout }) => {
     }
   };
 
-  const handleSegmentTextChange = (segmentId, newText) => {
-    // Store the edited text without updating state (to prevent cursor jump)
-    const updatedSegments = transcription.segments.map(seg => 
-      seg.id === segmentId ? { ...seg, text: newText } : seg
-    );
-
-    // Clear existing timeout
-    if (autoSaveTimeoutRef.current) {
-      clearTimeout(autoSaveTimeoutRef.current);
-    }
-
-    // Set new timeout for auto-save (5 seconds after user stops typing)
-    autoSaveTimeoutRef.current = setTimeout(() => {
-      saveTranscription(updatedSegments);
-    }, 5000);
-  };
-
-  const saveTranscription = async (segments) => {
-    try {
-      await axios.put(`${API}/transcriptions/${id}`, {
-        segments: segments
-      });
-      // Update state after successful save
-      setTranscription({ ...transcription, segments: segments });
-      toast.success('Changes saved');
-    } catch (error) {
-      console.error('Failed to save transcription:', error);
-      toast.error('Failed to save changes');
-    }
-  };
-
   const handleTextSelection = () => {
     const selection = window.getSelection();
     const text = selection.toString().trim();
@@ -260,27 +219,17 @@ const TranscriptionPage = ({ user, onLogout }) => {
       return;
     }
 
-    // Calculate the actual position of selected text within the segment
-    const startOffset = segment.text.indexOf(selectedText.text);
-    if (startOffset === -1) {
-      toast.error('Could not locate text in segment');
-      return;
-    }
-    const endOffset = startOffset + selectedText.text.length;
-
     try {
       const response = await axios.post(`${API}/annotations`, {
         transcription_id: id,
         segment_id: segment.id,
         text: selectedText.text,
-        start_offset: startOffset,
-        end_offset: endOffset,
+        start_offset: 0,
+        end_offset: selectedText.text.length,
         annotation_type: 'highlight',
         color: '#fbbf24',
       });
-      // Create new array reference to trigger React re-render
-      const newAnnotations = [...annotations, response.data];
-      setAnnotations(newAnnotations);
+      setAnnotations([...annotations, response.data]);
       toast.success('Text highlighted');
       setSelectedText(null);
       window.getSelection().removeAllRanges();
@@ -299,27 +248,17 @@ const TranscriptionPage = ({ user, onLogout }) => {
       return;
     }
 
-    // Calculate the actual position of selected text within the segment
-    const startOffset = segment.text.indexOf(selectedText.text);
-    if (startOffset === -1) {
-      toast.error('Could not locate text in segment');
-      return;
-    }
-    const endOffset = startOffset + selectedText.text.length;
-
     try {
       const response = await axios.post(`${API}/annotations`, {
         transcription_id: id,
         segment_id: segment.id,
         text: selectedText.text,
-        start_offset: startOffset,
-        end_offset: endOffset,
+        start_offset: 0,
+        end_offset: selectedText.text.length,
         annotation_type: 'strikethrough',
         color: '#ef4444',  // Red color for strikethrough
       });
-      // Create new array reference to trigger React re-render
-      const newAnnotations = [...annotations, response.data];
-      setAnnotations(newAnnotations);
+      setAnnotations([...annotations, response.data]);
       toast.success('Text marked with strikethrough');
       setSelectedText(null);
       window.getSelection().removeAllRanges();
@@ -344,65 +283,6 @@ const TranscriptionPage = ({ user, onLogout }) => {
 
   const getAnnotationsForSegment = (segmentId) => {
     return annotations.filter((a) => a.segment_id === segmentId);
-  };
-
-  const handleRemoveAnnotation = async (annotationId) => {
-    try {
-      await axios.delete(`${API}/annotations/${annotationId}`);
-      // Create new array reference to trigger React re-render
-      const newAnnotations = annotations.filter(a => a.id !== annotationId);
-      setAnnotations(newAnnotations);
-      toast.success('Annotation removed');
-    } catch (error) {
-      console.error('Failed to remove annotation:', error);
-      toast.error('Failed to remove annotation');
-    }
-  };
-
-  const renderTextWithAnnotationsHTML = (segment) => {
-    const segmentAnnotations = getAnnotationsForSegment(segment.id);
-    if (segmentAnnotations.length === 0) {
-      return segment.text;
-    }
-
-    const text = segment.text;
-    let html = '';
-    let lastIndex = 0;
-
-    // Sort annotations by their start_offset
-    const sortedAnnotations = [...segmentAnnotations].sort(
-      (a, b) => a.start_offset - b.start_offset
-    );
-
-    sortedAnnotations.forEach((annotation) => {
-      const { start_offset, end_offset, annotation_type } = annotation;
-
-      // Skip if this annotation overlaps with previous (already processed)
-      if (start_offset < lastIndex) {
-        return;
-      }
-
-      // Add text before annotation (if any)
-      if (start_offset > lastIndex) {
-        html += text.substring(lastIndex, start_offset);
-      }
-
-      // Add annotated text with inline styles (more reliable than classes)
-      const style = annotation_type === 'highlight' 
-        ? 'background-color: #fef08a; padding: 2px 0;' 
-        : 'text-decoration: line-through; color: #dc2626;';
-      
-      html += `<span style="${style}">${text.substring(start_offset, end_offset)}</span>`;
-
-      lastIndex = end_offset;
-    });
-
-    // Add remaining text
-    if (lastIndex < text.length) {
-      html += text.substring(lastIndex);
-    }
-
-    return html;
   };
 
   const isWordInAnnotation = (word, annotation, segmentText) => {
@@ -742,34 +622,15 @@ const TranscriptionPage = ({ user, onLogout }) => {
                         🎵 {formatTime(segment.start)}
                       </Button>
                     </div>
-                    <div className="relative">
-                      {editingSegmentId === segment.id ? (
-                        // Edit mode - plain text editing
-                        <div
-                          contentEditable={true}
-                          suppressContentEditableWarning={true}
-                          onBlur={(e) => {
-                            handleSegmentTextChange(segment.id, e.currentTarget.textContent);
-                            setEditingSegmentId(null);
-                          }}
-                          className="text-gray-700 leading-relaxed outline-none bg-blue-50 p-2 rounded border border-blue-300 transition-colors cursor-text"
-                          style={{ minHeight: '2.5rem' }}
-                          autoFocus
-                        >
-                          {segment.text}
-                        </div>
+                    <p className="text-gray-700 leading-relaxed">
+                      {segment.words && segment.words.length > 0 ? (
+                        // Render word-level clickable text with annotations
+                        segment.words.map((word, wordIdx) => renderWordWithAnnotations(word, wordIdx, segment))
                       ) : (
-                        // Display mode - shows highlights/strikethroughs
-                        <div
-                          key={`text-display-${segment.id}-${annotationTrigger}`}
-                          onClick={() => setEditingSegmentId(segment.id)}
-                          onMouseUp={handleTextSelection}
-                          className="text-gray-700 leading-relaxed p-2 rounded border border-transparent hover:border-gray-300 transition-colors cursor-text"
-                          style={{ minHeight: '2.5rem' }}
-                          dangerouslySetInnerHTML={{ __html: renderTextWithAnnotationsHTML(segment) }}
-                        />
+                        // Fallback to plain text if no word data
+                        segment.text
                       )}
-                    </div>
+                    </p>
                   </div>
                 ))}
               </div>
