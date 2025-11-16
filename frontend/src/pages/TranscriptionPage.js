@@ -654,15 +654,36 @@ const TranscriptionPage = ({ user, onLogout }) => {
                         🎵 {formatTime(segment.start)}
                       </Button>
                     </div>
-                    <p className="text-gray-700 leading-relaxed">
-                      {segment.words && segment.words.length > 0 ? (
-                        // Render word-level clickable text with annotations
-                        segment.words.map((word, wordIdx) => renderWordWithAnnotations(word, wordIdx, segment))
-                      ) : (
-                        // Fallback to plain text if no word data
-                        segment.text
-                      )}
-                    </p>
+                    {editingSegmentId === segment.id ? (
+                      // Edit mode - simple contentEditable for plain text editing
+                      <div
+                        contentEditable={true}
+                        suppressContentEditableWarning={true}
+                        onBlur={(e) => {
+                          handleSegmentTextChange(segment.id, e.currentTarget.textContent);
+                          setEditingSegmentId(null);
+                        }}
+                        className="text-gray-700 leading-relaxed outline-none bg-blue-50 p-2 rounded border border-blue-300 cursor-text"
+                        autoFocus
+                      >
+                        {segment.text}
+                      </div>
+                    ) : (
+                      // Display mode - shows annotations
+                      <p 
+                        className="text-gray-700 leading-relaxed cursor-text hover:bg-gray-50 p-2 rounded"
+                        onClick={() => setEditingSegmentId(segment.id)}
+                        onMouseUp={handleTextSelection}
+                      >
+                        {segment.words && segment.words.length > 0 ? (
+                          // Render word-level clickable text with annotations
+                          segment.words.map((word, wordIdx) => renderWordWithAnnotations(word, wordIdx, segment))
+                        ) : (
+                          // Fallback to plain text if no word data
+                          segment.text
+                        )}
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>
