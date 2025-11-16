@@ -311,6 +311,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
         color: '#ef4444',  // Red color for strikethrough
       });
       setAnnotations([...annotations, response.data]);
+      setRefreshKey(prev => prev + 1); // Force re-render
       toast.success('Text marked with strikethrough');
       setSelectedText(null);
       window.getSelection().removeAllRanges();
