@@ -340,38 +340,33 @@ const TranscriptionPage = ({ user, onLogout }) => {
     const parts = [];
     let lastIndex = 0;
 
-    // Sort annotations by their position in the text
-    const sortedAnnotations = segmentAnnotations
-      .map(a => ({
-        ...a,
-        startIndex: text.indexOf(a.text),
-      }))
-      .filter(a => a.startIndex !== -1)
-      .sort((a, b) => a.startIndex - b.startIndex);
+    // Sort annotations by their start_offset
+    const sortedAnnotations = [...segmentAnnotations].sort(
+      (a, b) => a.start_offset - b.start_offset
+    );
 
     sortedAnnotations.forEach((annotation) => {
-      const { text: annotatedText, startIndex, annotation_type } = annotation;
-      const endIndex = startIndex + annotatedText.length;
+      const { start_offset, end_offset, annotation_type, text: annotatedText } = annotation;
 
       // Add text before annotation
-      if (startIndex > lastIndex) {
+      if (start_offset > lastIndex) {
         parts.push(
-          <span key={`text-${lastIndex}`}>{text.substring(lastIndex, startIndex)}</span>
+          <span key={`text-${lastIndex}`}>{text.substring(lastIndex, start_offset)}</span>
         );
       }
 
-      // Add annotated text
+      // Add annotated text using offsets
       const style = annotation_type === 'highlight' 
-        ? { backgroundColor: '#fef08a' } 
+        ? { backgroundColor: '#fef08a', padding: '2px 0' } 
         : { textDecoration: 'line-through', color: '#dc2626' };
       
       parts.push(
         <span key={`annotation-${annotation.id}`} style={style}>
-          {annotatedText}
+          {text.substring(start_offset, end_offset)}
         </span>
       );
 
-      lastIndex = endIndex;
+      lastIndex = end_offset;
     });
 
     // Add remaining text
