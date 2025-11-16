@@ -653,7 +653,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
               <div className="space-y-3" onMouseUp={handleTextSelection}>
                 {displaySegments.map((segment) => (
                   <div
-                    key={`${segment.id}-${refreshKey}`}
+                    key={segment.id}
                     data-testid={`segment-${segment.id}`}
                     className={`p-3 rounded-lg border transition-all ${
                       isSegmentActive(segment) 
