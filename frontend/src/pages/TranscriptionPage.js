@@ -200,21 +200,24 @@ const TranscriptionPage = ({ user, onLogout }) => {
   };
 
   const handleSegmentTextChange = (segmentId, newText) => {
-    // Clear existing timeout
-    if (autoSaveTimeoutRef.current) {
-      clearTimeout(autoSaveTimeoutRef.current);
-    }
-
-    // Update local state immediately for responsiveness
+    // Update local state immediately
     const updatedSegments = transcription.segments.map(seg => 
       seg.id === segmentId ? { ...seg, text: newText } : seg
     );
     setTranscription({ ...transcription, segments: updatedSegments });
 
-    // Set new timeout for auto-save (5 seconds after user stops typing)
+    // Clear existing timeout
+    if (autoSaveTimeoutRef.current) {
+      clearTimeout(autoSaveTimeoutRef.current);
+    }
+
+    // Set new timeout for auto-save (5 seconds after editing ends)
     autoSaveTimeoutRef.current = setTimeout(() => {
       saveTranscription(updatedSegments);
     }, 5000);
+    
+    // Exit edit mode
+    setEditingSegmentId(null);
   };
 
   const saveTranscription = async (segments) => {
