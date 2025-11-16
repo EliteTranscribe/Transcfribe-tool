@@ -489,8 +489,9 @@ async def get_transcription(transcription_id: str, current_user: dict = Depends(
 
 @api_router.put("/transcriptions/{transcription_id}/speaker")
 async def update_speaker(transcription_id: str, update: SpeakerUpdate, current_user: dict = Depends(get_current_user)):
+    # Allow any authenticated user to update speakers (shared library)
     transcription = await db.transcriptions.find_one(
-        {"id": transcription_id, "user_id": current_user['id']},
+        {"id": transcription_id},
         {"_id": 0}
     )
     
