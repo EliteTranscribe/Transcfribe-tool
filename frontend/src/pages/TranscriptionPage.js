@@ -318,6 +318,17 @@ const TranscriptionPage = ({ user, onLogout }) => {
     return annotations.filter((a) => a.segment_id === segmentId);
   };
 
+  const handleRemoveAnnotation = async (annotationId) => {
+    try {
+      await axios.delete(`${API}/annotations/${annotationId}`);
+      setAnnotations(annotations.filter(a => a.id !== annotationId));
+      toast.success('Annotation removed');
+    } catch (error) {
+      console.error('Failed to remove annotation:', error);
+      toast.error('Failed to remove annotation');
+    }
+  };
+
   const isWordInAnnotation = (word, annotation, segmentText) => {
     // Check if this specific word is part of the annotation
     // by finding the word's position in the segment text
