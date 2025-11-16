@@ -720,16 +720,32 @@ const TranscriptionPage = ({ user, onLogout }) => {
                       </Button>
                     </div>
                     <div className="relative">
-                      <div
-                        contentEditable={true}
-                        suppressContentEditableWarning={true}
-                        onBlur={(e) => handleSegmentTextChange(segment.id, e.currentTarget.textContent)}
-                        className="text-gray-700 leading-relaxed outline-none focus:bg-blue-50 p-2 rounded border border-transparent focus:border-blue-300 transition-colors cursor-text"
-                        style={{ minHeight: '2.5rem' }}
-                        data-segment-id={segment.id}
-                      >
-                        {segment.text}
-                      </div>
+                      {editingSegmentId === segment.id ? (
+                        // Edit mode - plain text editing
+                        <div
+                          contentEditable={true}
+                          suppressContentEditableWarning={true}
+                          onBlur={(e) => {
+                            handleSegmentTextChange(segment.id, e.currentTarget.textContent);
+                            setEditingSegmentId(null);
+                          }}
+                          className="text-gray-700 leading-relaxed outline-none bg-blue-50 p-2 rounded border border-blue-300 transition-colors cursor-text"
+                          style={{ minHeight: '2.5rem' }}
+                          autoFocus
+                        >
+                          {segment.text}
+                        </div>
+                      ) : (
+                        // Display mode - shows highlights/strikethroughs
+                        <div
+                          onClick={() => setEditingSegmentId(segment.id)}
+                          onMouseUp={handleTextSelection}
+                          className="text-gray-700 leading-relaxed p-2 rounded border border-transparent hover:border-gray-300 transition-colors cursor-text"
+                          style={{ minHeight: '2.5rem' }}
+                        >
+                          {renderTextWithAnnotations(segment)}
+                        </div>
+                      )}
                       
                       {/* Show annotations as removable badges */}
                       {getAnnotationsForSegment(segment.id).length > 0 && (
