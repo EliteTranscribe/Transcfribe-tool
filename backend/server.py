@@ -154,6 +154,9 @@ class SpeakerUpdate(BaseModel):
     segment_id: int
     speaker: str
 
+class TranscriptionUpdate(BaseModel):
+    segments: List[TranscriptionSegment]
+
 # ============ Auth Helpers ============
 
 async def get_current_user(request: Request, authorization: Optional[str] = Header(None)):
