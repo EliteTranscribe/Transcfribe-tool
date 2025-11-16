@@ -102,7 +102,7 @@
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
 
-user_problem_statement: "Integrate Google OAuth SSO for Elite TranscribeHub to enable team access with shared transcription library. All users should see all transcriptions. Replacing existing username/password authentication."
+user_problem_statement: "Integrate Google OAuth SSO for Elite TranscribeHub to enable team access with shared transcription library. All users should see all transcriptions. Implementing inline text editing with auto-save and visual annotation display/removal."
 
 backend:
   - task: "Google OAuth SSO Integration - Backend"
