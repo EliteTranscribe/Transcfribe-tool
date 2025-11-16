@@ -356,7 +356,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
   const renderTextWithAnnotations = (segment) => {
     const segmentAnnotations = getAnnotationsForSegment(segment.id);
     if (segmentAnnotations.length === 0) {
-      return <span>{segment.text}</span>;
+      return segment.text;
     }
 
     const text = segment.text;
@@ -379,17 +379,17 @@ const TranscriptionPage = ({ user, onLogout }) => {
       // Add text before annotation (if any)
       if (start_offset > lastIndex) {
         parts.push(
-          <span key={`text-${idx}-${lastIndex}`}>{text.substring(lastIndex, start_offset)}</span>
+          <span key={`text-${segment.id}-${idx}-${lastIndex}`}>{text.substring(lastIndex, start_offset)}</span>
         );
       }
 
-      // Add annotated text using offsets
-      const style = annotation_type === 'highlight' 
-        ? { backgroundColor: '#fef08a', padding: '2px 0' } 
-          : { textDecoration: 'line-through', color: '#dc2626' };
+      // Add annotated text using offsets with more specific classes
+      const className = annotation_type === 'highlight' 
+        ? 'bg-yellow-200' 
+        : 'line-through text-red-600';
       
       parts.push(
-        <span key={`annotation-${annotation.id}`} style={style}>
+        <span key={`annotation-${segment.id}-${annotation.id}`} className={className}>
           {text.substring(start_offset, end_offset)}
         </span>
       );
@@ -399,10 +399,10 @@ const TranscriptionPage = ({ user, onLogout }) => {
 
     // Add remaining text
     if (lastIndex < text.length) {
-      parts.push(<span key={`text-final-${lastIndex}`}>{text.substring(lastIndex)}</span>);
+      parts.push(<span key={`text-final-${segment.id}-${lastIndex}`}>{text.substring(lastIndex)}</span>);
     }
 
-    return <>{parts}</>;
+    return <div className="inline">{parts}</div>;
   };
 
   const isWordInAnnotation = (word, annotation, segmentText) => {
