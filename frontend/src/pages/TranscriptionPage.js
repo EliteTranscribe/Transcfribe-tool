@@ -374,7 +374,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
       parts.push(<span key={`text-${lastIndex}`}>{text.substring(lastIndex)}</span>);
     }
 
-    return parts;
+    return <>{parts}</>;
   };
 
   const isWordInAnnotation = (word, annotation, segmentText) => {
