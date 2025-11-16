@@ -269,7 +269,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
     const endOffset = startOffset + selectedText.text.length;
 
     try {
-      const response = await axios.post(`${API}/annotations`, {
+      await axios.post(`${API}/annotations`, {
         transcription_id: id,
         segment_id: segment.id,
         text: selectedText.text,
@@ -278,9 +278,11 @@ const TranscriptionPage = ({ user, onLogout }) => {
         annotation_type: 'highlight',
         color: '#fbbf24',
       });
-      // Create new array reference to trigger React re-render
-      const newAnnotations = [...annotations, response.data];
-      setAnnotations(newAnnotations);
+      
+      // Re-fetch all annotations from server to ensure fresh data
+      const annotationsResponse = await axios.get(`${API}/annotations/${id}`);
+      setAnnotations(annotationsResponse.data);
+      
       toast.success('Text highlighted');
       setSelectedText(null);
       window.getSelection().removeAllRanges();
