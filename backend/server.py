@@ -737,7 +737,8 @@ async def get_annotations(transcription_id: str, current_user: dict = Depends(ge
 
 @api_router.delete("/annotations/{annotation_id}")
 async def delete_annotation(annotation_id: str, current_user: dict = Depends(get_current_user)):
-    result = await db.annotations.delete_one({"id": annotation_id, "user_id": current_user['id']})
+    # Allow any authenticated user to delete annotations (shared library)
+    result = await db.annotations.delete_one({"id": annotation_id})
     
     if result.deleted_count == 0:
         raise HTTPException(status_code=404, detail="Annotation not found")
