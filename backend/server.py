@@ -515,6 +515,27 @@ async def update_speaker(transcription_id: str, update: SpeakerUpdate, current_u
     
     return {"message": "Speaker updated successfully"}
 
+@api_router.put("/transcriptions/{transcription_id}")
+async def update_transcription(transcription_id: str, update: TranscriptionUpdate, current_user: dict = Depends(get_current_user)):
+    # Allow any authenticated user to update transcription text (shared library)
+    transcription = await db.transcriptions.find_one(
+        {"id": transcription_id},
+        {"_id": 0}
+    )
+    
+    if not transcription:
+        raise HTTPException(status_code=404, detail="Transcription not found")
+    
+    # Update segments with new text
+    segments_dict = [seg.model_dump() if hasattr(seg, 'model_dump') else seg for seg in update.segments]
+    
+    await db.transcriptions.update_one(
+        {"id": transcription_id},
+        {"$set": {"segments": segments_dict}}
+    )
+    
+    return {"message": "Transcription updated successfully"}
+
 @api_router.delete("/transcriptions/{transcription_id}")
 async def delete_transcription(transcription_id: str, current_user: dict = Depends(get_current_user)):
     # Allow any authenticated user to delete any transcription (shared library)
