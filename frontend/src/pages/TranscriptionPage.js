@@ -671,10 +671,10 @@ const TranscriptionPage = ({ user, onLogout }) => {
                       <div
                         contentEditable={true}
                         suppressContentEditableWarning={true}
-                        onInput={(e) => handleSegmentTextChange(segment.id, e.currentTarget.textContent)}
                         onBlur={(e) => handleSegmentTextChange(segment.id, e.currentTarget.textContent)}
                         className="text-gray-700 leading-relaxed outline-none focus:bg-blue-50 p-2 rounded border border-transparent focus:border-blue-300 transition-colors cursor-text"
                         style={{ minHeight: '2.5rem' }}
+                        data-segment-id={segment.id}
                       >
                         {segment.text}
                       </div>
