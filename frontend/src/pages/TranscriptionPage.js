@@ -761,6 +761,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
                       ) : (
                         // Display mode - shows highlights/strikethroughs
                         <div
+                          key={`text-display-${segment.id}-${annotationTrigger}`}
                           onClick={() => setEditingSegmentId(segment.id)}
                           onMouseUp={handleTextSelection}
                           className="text-gray-700 leading-relaxed p-2 rounded border border-transparent hover:border-gray-300 transition-colors cursor-text"
