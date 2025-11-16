@@ -29,7 +29,13 @@ const TranscriptionPage = ({ user, onLogout }) => {
   const [editingSegmentId, setEditingSegmentId] = useState(null);
   const [editedText, setEditedText] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [annotationTrigger, setAnnotationTrigger] = useState(0);
   const autoSaveTimeoutRef = useRef(null);
+
+  // Force re-render when annotations change
+  useEffect(() => {
+    setAnnotationTrigger(prev => prev + 1);
+  }, [annotations]);
 
   useEffect(() => {
     fetchData();
