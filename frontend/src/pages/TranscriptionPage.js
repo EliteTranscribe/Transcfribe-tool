@@ -26,6 +26,9 @@ const TranscriptionPage = ({ user, onLogout }) => {
   const [originalSpeakerLabel, setOriginalSpeakerLabel] = useState('');
   const [selectedText, setSelectedText] = useState(null);
   const [currentTime, setCurrentTime] = useState(0);
+  const [editingSegment, setEditingSegment] = useState(null);
+  const [editedText, setEditedText] = useState('');
+  const autoSaveTimeoutRef = useRef(null);
 
   useEffect(() => {
     fetchData();
