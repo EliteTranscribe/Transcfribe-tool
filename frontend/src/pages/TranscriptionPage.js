@@ -273,6 +273,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
         color: '#fbbf24',
       });
       setAnnotations([...annotations, response.data]);
+      setRefreshKey(prev => prev + 1); // Force re-render
       toast.success('Text highlighted');
       setSelectedText(null);
       window.getSelection().removeAllRanges();
