@@ -471,6 +471,25 @@ async def get_transcriptions(current_user: dict = Depends(get_current_user)):
     for t in transcriptions:
         if isinstance(t['created_at'], str):
             t['created_at'] = datetime.fromisoformat(t['created_at'])
+        
+        # Handle old test data that doesn't have segments field
+        if 'segments' not in t:
+            # Create a basic segment from the old 'transcript' field
+            text = t.get('transcript', t.get('full_text', ''))
+            t['segments'] = [{
+                'id': 0,
+                'start': 0.0,
+                'end': t.get('duration', 0.0),
+                'text': text,
+                'speaker': 'Speaker',
+                'words': []
+            }]
+        
+        # Ensure required fields exist
+        if 'file_url' not in t:
+            t['file_url'] = None
+        if 'full_text' not in t:
+            t['full_text'] = t.get('transcript', '')
     
     return transcriptions
 
