@@ -473,8 +473,9 @@ async def get_transcriptions(current_user: dict = Depends(get_current_user)):
 
 @api_router.get("/transcriptions/{transcription_id}", response_model=Transcription)
 async def get_transcription(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    # Allow any authenticated user to view any transcription (shared library)
     transcription = await db.transcriptions.find_one(
-        {"id": transcription_id, "user_id": current_user['id']},
+        {"id": transcription_id},
         {"_id": 0}
     )
     
