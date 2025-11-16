@@ -272,8 +272,9 @@ const TranscriptionPage = ({ user, onLogout }) => {
         annotation_type: 'highlight',
         color: '#fbbf24',
       });
-      setAnnotations([...annotations, response.data]);
-      setRefreshKey(prev => prev + 1); // Force re-render
+      // Create new array reference to trigger React re-render
+      const newAnnotations = [...annotations, response.data];
+      setAnnotations(newAnnotations);
       toast.success('Text highlighted');
       setSelectedText(null);
       window.getSelection().removeAllRanges();
