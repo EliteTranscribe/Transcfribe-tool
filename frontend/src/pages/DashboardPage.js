@@ -224,63 +224,35 @@ const DashboardPage = ({ user, onLogout }) => {
       </header>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Upload Section */}
-        <Card className="p-8 mb-8 bg-gradient-to-br from-indigo-500 to-purple-600 border-0 shadow-xl">
-          <div className="text-center text-white space-y-4">
-            <div className="flex justify-center">
-              <div className="p-4 bg-white/20 rounded-full backdrop-blur-sm">
-                <Upload className="w-12 h-12" />
+        {/* Compact Upload Section */}
+        <div className="mb-6 flex items-center justify-between">
+          <h2 className="text-2xl font-bold text-gray-900">Transcriptions</h2>
+          <div className="flex items-center gap-4">
+            {uploading && (
+              <div className="flex items-center gap-2 text-indigo-600">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <span className="font-medium">{uploadStatus} {uploadProgress}%</span>
               </div>
-            </div>
-            <h2 className="text-3xl font-bold">Upload Audio or Video</h2>
-            <p className="text-indigo-100 text-lg">Support for MP3, MP4, M4A, AIFF, WAV, and more</p>
-            
-            {uploading ? (
-              <div className="space-y-4">
-                <div className="flex items-center justify-center gap-3">
-                  <Loader2 className="w-6 h-6 animate-spin" />
-                  <span className="text-lg font-semibold">{uploadStatus}</span>
-                </div>
-                
-                {/* Progress Bar */}
-                <div className="max-w-md mx-auto">
-                  <div className="w-full bg-white/30 rounded-full h-3 overflow-hidden">
-                    <div
-                      className="bg-white h-full rounded-full transition-all duration-300 ease-out flex items-center justify-end pr-2"
-                      style={{ width: `${uploadProgress}%` }}
-                    >
-                      {uploadProgress > 0 && (
-                        <span className="text-xs font-bold text-indigo-600">{uploadProgress}%</span>
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-sm text-indigo-100 mt-2">
-                    {uploadProgress < 100 ? 'Uploading...' : 'Processing your file with AI...'}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="audio/*,video/*,.mp3,.mp4,.m4a,.aiff,.wav,.aif,.flac,.ogg"
-                  onChange={handleFileUpload}
-                  className="hidden"
-                  data-testid="file-input"
-                />
-                <Button
-                  data-testid="upload-button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading}
-                  className="bg-white text-indigo-600 hover:bg-indigo-50 px-8 py-6 text-lg font-semibold rounded-xl shadow-lg"
-                >
-                  Choose File
-                </Button>
-              </>
             )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="audio/*,video/*,.mp3,.mp4,.m4a,.aiff,.wav,.aif,.flac,.ogg"
+              onChange={handleFileUpload}
+              className="hidden"
+              data-testid="file-input"
+            />
+            <Button
+              data-testid="upload-button"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={uploading}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white flex items-center gap-2"
+            >
+              <Upload className="w-4 h-4" />
+              Upload File
+            </Button>
           </div>
-        </Card>
+        </div>
 
         {/* Transcriptions List */}
         <div className="space-y-4">
