@@ -701,6 +701,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
                     {isEditMode ? (
                       // Edit mode - simple contentEditable for plain text editing
                       <div
+                        data-segment-id={segment.id}
                         contentEditable={true}
                         suppressContentEditableWarning={true}
                         onBlur={(e) => {
