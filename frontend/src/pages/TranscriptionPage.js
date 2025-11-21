@@ -414,25 +414,45 @@ const TranscriptionPage = ({ user, onLogout }) => {
             <Button
               type="button"
               variant={isEditMode ? "default" : "outline"}
-              onClick={() => {
-                if (isEditMode) {
-                  // Force all contentEditable elements to blur before exiting
-                  const editableElements = document.querySelectorAll('[contenteditable="true"]');
-                  editableElements.forEach(el => el.blur());
-                  
-                  // Wait a moment for blur events to complete, then exit
-                  setTimeout(() => {
-                    setIsEditMode(false);
-                  }, 100);
-                } else {
-                  setIsEditMode(true);
-                }
-              }}
+              onClick={() => setIsEditMode(!isEditMode)}
               className="flex items-center gap-2"
             >
               <Edit2 className="w-4 h-4" />
-              {isEditMode ? 'Done Editing' : 'Edit Mode'}
+              {isEditMode ? 'Exit Edit Mode' : 'Edit Mode'}
             </Button>
+            {isEditMode && (
+              <Button
+                type="button"
+                variant="default"
+                onClick={async () => {
+                  // Collect text from all contentEditable elements
+                  const editableElements = document.querySelectorAll('[contenteditable="true"]');
+                  const segmentsArray = transcription.segments;
+                  
+                  const updatedSegments = Array.from(editableElements).map((el, index) => {
+                    return {
+                      ...segmentsArray[index],
+                      text: el.textContent
+                    };
+                  });
+                  
+                  // Save immediately
+                  try {
+                    await axios.put(`${API}/transcriptions/${id}`, {
+                      segments: updatedSegments
+                    });
+                    setTranscription({ ...transcription, segments: updatedSegments });
+                    toast.success('All changes saved');
+                  } catch (error) {
+                    toast.error('Failed to save changes');
+                  }
+                }}
+                className="flex items-center gap-2 bg-green-600 hover:bg-green-700"
+              >
+                <Save className="w-4 h-4" />
+                Save All Changes
+              </Button>
+            )}
             <Button
               type="button"
               data-testid="delete-transcription-button"
