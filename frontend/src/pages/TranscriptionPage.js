@@ -431,15 +431,19 @@ const TranscriptionPage = ({ user, onLogout }) => {
                   console.log('Sending to server:', updatedSegments.length, 'segments');
                   
                   try {
+                    // Clear words array so edited text displays instead
+                    const segmentsForSave = updatedSegments.map(seg => ({
+                      ...seg,
+                      words: [] // Clear words array to force display of edited text
+                    }));
+                    
                     const response = await axios.put(`${API}/transcriptions/${id}`, {
-                      segments: updatedSegments
+                      segments: segmentsForSave
                     });
                     console.log('Server response:', response.status, response.data);
                     
-                    // Re-fetch the transcription from server to ensure we display saved data
-                    const fetchResponse = await axios.get(`${API}/transcriptions/${id}`);
-                    console.log('Re-fetched transcription from server');
-                    setTranscription(fetchResponse.data);
+                    // Update state with cleared words array
+                    setTranscription({ ...transcription, segments: segmentsForSave });
                     
                     toast.success('Changes saved');
                     setIsEditMode(false);
