@@ -416,25 +416,35 @@ const TranscriptionPage = ({ user, onLogout }) => {
               variant={isEditMode ? "default" : "outline"}
               onClick={async () => {
                 if (isEditMode) {
+                  console.log('Starting save process...');
+                  
                   // Save before exiting
                   const updatedSegments = transcription.segments.map(seg => {
                     const element = document.querySelector(`[data-segment-id="${seg.id}"]`);
                     if (element && element.textContent) {
+                      console.log(`Segment ${seg.id}: "${element.textContent}"`);
                       return { ...seg, text: element.textContent };
                     }
                     return seg;
                   });
                   
+                  console.log('Sending to server:', updatedSegments.length, 'segments');
+                  
                   try {
-                    await axios.put(`${API}/transcriptions/${id}`, {
+                    const response = await axios.put(`${API}/transcriptions/${id}`, {
                       segments: updatedSegments
                     });
-                    setTranscription({ ...transcription, segments: updatedSegments });
-                    toast.success('Changes saved');
+                    console.log('Server response:', response.status, response.data);
+                    
+                    setTranscription(prev => ({ ...prev, segments: updatedSegments }));
+                    toast.success('Changes saved to server');
+                    
+                    // Wait briefly before exiting to ensure state updates
+                    await new Promise(resolve => setTimeout(resolve, 200));
                     setIsEditMode(false);
                   } catch (error) {
                     console.error('Save error:', error);
-                    toast.error('Failed to save changes');
+                    toast.error(`Failed to save: ${error.message}`);
                   }
                 } else {
                   setIsEditMode(true);
