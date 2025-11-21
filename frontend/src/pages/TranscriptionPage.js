@@ -299,6 +299,16 @@ const TranscriptionPage = ({ user, onLogout }) => {
     }
   };
 
+  const handleDeleteAnnotation = async (annotationId) => {
+    try {
+      await axios.delete(`${API}/annotations/${annotationId}`);
+      setAnnotations(annotations.filter(a => a.id !== annotationId));
+      toast.success('Annotation deleted');
+    } catch (error) {
+      toast.error('Failed to delete annotation');
+    }
+  };
+
   const formatTime = (seconds) => {
     const mins = Math.floor(seconds / 60);
     const secs = Math.floor(seconds % 60);
