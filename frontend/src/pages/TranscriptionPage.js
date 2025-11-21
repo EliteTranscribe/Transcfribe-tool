@@ -762,18 +762,50 @@ const TranscriptionPage = ({ user, onLogout }) => {
                       </div>
                     ) : (
                       // Display mode - shows annotations
-                      <p 
-                        className="text-gray-700 leading-relaxed"
-                        onMouseUp={handleTextSelection}
-                      >
-                        {segment.words && segment.words.length > 0 ? (
-                          // Render word-level clickable text with annotations
-                          segment.words.map((word, wordIdx) => renderWordWithAnnotations(word, wordIdx, segment))
-                        ) : (
-                          // Fallback to plain text if no word data
-                          segment.text
+                      <div>
+                        <p 
+                          className="text-gray-700 leading-relaxed"
+                          onMouseUp={handleTextSelection}
+                        >
+                          {segment.words && segment.words.length > 0 ? (
+                            // Render word-level clickable text with annotations
+                            segment.words.map((word, wordIdx) => renderWordWithAnnotations(word, wordIdx, segment))
+                          ) : (
+                            // Fallback to plain text if no word data
+                            segment.text
+                          )}
+                        </p>
+                        
+                        {/* Annotation badges with delete buttons */}
+                        {getAnnotationsForSegment(segment.id).length > 0 && (
+                          <div className="mt-2 flex flex-wrap gap-2">
+                            {getAnnotationsForSegment(segment.id).map((annotation) => (
+                              <div
+                                key={annotation.id}
+                                className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs ${
+                                  annotation.annotation_type === 'highlight' 
+                                    ? 'bg-yellow-100 text-yellow-900 border border-yellow-300' 
+                                    : 'bg-red-50 text-red-900 border border-red-300'
+                                }`}
+                              >
+                                <span className="truncate max-w-[150px]" title={annotation.text}>
+                                  {annotation.text}
+                                </span>
+                                <button
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    handleDeleteAnnotation(annotation.id);
+                                  }}
+                                  className="hover:bg-black/10 rounded p-0.5 transition-colors"
+                                  title="Delete annotation"
+                                >
+                                  ✕
+                                </button>
+                              </div>
+                            ))}
+                          </div>
                         )}
-                      </p>
+                      </div>
                     )}
                   </div>
                 ))}
