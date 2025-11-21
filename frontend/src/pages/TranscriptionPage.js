@@ -414,11 +414,36 @@ const TranscriptionPage = ({ user, onLogout }) => {
             <Button
               type="button"
               variant={isEditMode ? "default" : "outline"}
-              onClick={() => setIsEditMode(!isEditMode)}
+              onClick={async () => {
+                if (isEditMode) {
+                  // Save before exiting
+                  const updatedSegments = transcription.segments.map(seg => {
+                    const element = document.querySelector(`[data-segment-id="${seg.id}"]`);
+                    if (element && element.textContent) {
+                      return { ...seg, text: element.textContent };
+                    }
+                    return seg;
+                  });
+                  
+                  try {
+                    await axios.put(`${API}/transcriptions/${id}`, {
+                      segments: updatedSegments
+                    });
+                    setTranscription({ ...transcription, segments: updatedSegments });
+                    toast.success('Changes saved');
+                    setIsEditMode(false);
+                  } catch (error) {
+                    console.error('Save error:', error);
+                    toast.error('Failed to save changes');
+                  }
+                } else {
+                  setIsEditMode(true);
+                }
+              }}
               className="flex items-center gap-2"
             >
               <Edit2 className="w-4 h-4" />
-              {isEditMode ? 'Exit Edit Mode' : 'Edit Mode'}
+              {isEditMode ? 'Save & Exit' : 'Edit Mode'}
             </Button>
             {isEditMode && (
               <Button
