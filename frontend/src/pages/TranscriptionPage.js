@@ -288,13 +288,21 @@ const TranscriptionPage = ({ user, onLogout }) => {
       return;
     }
 
+    // Calculate proper offsets
+    const startOffset = segment.text.indexOf(selectedText.text);
+    if (startOffset === -1) {
+      toast.error('Could not locate text in segment');
+      return;
+    }
+    const endOffset = startOffset + selectedText.text.length;
+
     try {
       const response = await axios.post(`${API}/annotations`, {
         transcription_id: id,
         segment_id: segment.id,
         text: selectedText.text,
-        start_offset: 0,
-        end_offset: selectedText.text.length,
+        start_offset: startOffset,
+        end_offset: endOffset,
         annotation_type: 'strikethrough',
         color: '#ef4444',  // Red color for strikethrough
       });
