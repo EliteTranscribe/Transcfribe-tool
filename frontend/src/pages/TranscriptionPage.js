@@ -414,7 +414,20 @@ const TranscriptionPage = ({ user, onLogout }) => {
             <Button
               type="button"
               variant={isEditMode ? "default" : "outline"}
-              onClick={() => setIsEditMode(!isEditMode)}
+              onClick={() => {
+                if (isEditMode) {
+                  // Force all contentEditable elements to blur before exiting
+                  const editableElements = document.querySelectorAll('[contenteditable="true"]');
+                  editableElements.forEach(el => el.blur());
+                  
+                  // Wait a moment for blur events to complete, then exit
+                  setTimeout(() => {
+                    setIsEditMode(false);
+                  }, 100);
+                } else {
+                  setIsEditMode(true);
+                }
+              }}
               className="flex items-center gap-2"
             >
               <Edit2 className="w-4 h-4" />
