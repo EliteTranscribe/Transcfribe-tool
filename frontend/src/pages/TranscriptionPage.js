@@ -425,15 +425,13 @@ const TranscriptionPage = ({ user, onLogout }) => {
                 type="button"
                 variant="default"
                 onClick={async () => {
-                  // Collect text from all contentEditable elements
-                  const editableElements = document.querySelectorAll('[contenteditable="true"]');
-                  const segmentsArray = transcription.segments;
-                  
-                  const updatedSegments = Array.from(editableElements).map((el, index) => {
-                    return {
-                      ...segmentsArray[index],
-                      text: el.textContent
-                    };
+                  // Collect text from contentEditable elements using data attributes
+                  const updatedSegments = transcription.segments.map(seg => {
+                    const element = document.querySelector(`[data-segment-id="${seg.id}"]`);
+                    if (element && element.textContent) {
+                      return { ...seg, text: element.textContent };
+                    }
+                    return seg;
                   });
                   
                   // Save immediately
@@ -444,6 +442,7 @@ const TranscriptionPage = ({ user, onLogout }) => {
                     setTranscription({ ...transcription, segments: updatedSegments });
                     toast.success('All changes saved');
                   } catch (error) {
+                    console.error('Save error:', error);
                     toast.error('Failed to save changes');
                   }
                 }}
