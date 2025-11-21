@@ -436,11 +436,12 @@ const TranscriptionPage = ({ user, onLogout }) => {
                     });
                     console.log('Server response:', response.status, response.data);
                     
-                    setTranscription(prev => ({ ...prev, segments: updatedSegments }));
-                    toast.success('Changes saved to server');
+                    // Re-fetch the transcription from server to ensure we display saved data
+                    const fetchResponse = await axios.get(`${API}/transcriptions/${id}`);
+                    console.log('Re-fetched transcription from server');
+                    setTranscription(fetchResponse.data);
                     
-                    // Wait briefly before exiting to ensure state updates
-                    await new Promise(resolve => setTimeout(resolve, 200));
+                    toast.success('Changes saved');
                     setIsEditMode(false);
                   } catch (error) {
                     console.error('Save error:', error);
