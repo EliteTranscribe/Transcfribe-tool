@@ -1326,6 +1326,7 @@ const LibraryPage = () => {
   const [transcriptions, setTranscriptions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState(null);
+  const [showUpload, setShowUpload] = useState(false);
 
   useEffect(() => {
     fetchTranscriptions();
@@ -1340,6 +1341,11 @@ const LibraryPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleUploadSuccess = (transcriptionId) => {
+    setShowUpload(false);
+    navigate(`/transcription/${transcriptionId}`);
   };
 
   const handleDelete = async (id) => {
@@ -1391,25 +1397,44 @@ const LibraryPage = () => {
           <h1 className="text-3xl font-bold text-white">Team Library</h1>
           <p className="text-slate-400 mt-1">All transcriptions shared across the team</p>
         </div>
-        <Button onClick={() => navigate('/')} className="bg-indigo-600 hover:bg-indigo-500">
-          <Upload className="w-4 h-4 mr-2" />
-          New Transcription
+        <Button 
+          onClick={() => setShowUpload(!showUpload)} 
+          className={showUpload ? "bg-slate-600 hover:bg-slate-500" : "bg-indigo-600 hover:bg-indigo-500"}
+        >
+          {showUpload ? (
+            <>
+              <X className="w-4 h-4 mr-2" />
+              Cancel
+            </>
+          ) : (
+            <>
+              <Upload className="w-4 h-4 mr-2" />
+              New Transcription
+            </>
+          )}
         </Button>
       </div>
 
-      {transcriptions.length === 0 ? (
+      {/* Upload Section */}
+      {showUpload && (
+        <div className="mb-8">
+          <UploadSection onUploadSuccess={handleUploadSuccess} />
+        </div>
+      )}
+
+      {transcriptions.length === 0 && !showUpload ? (
         <Card className="bg-slate-800/50 border-slate-700">
           <CardContent className="py-16 text-center">
             <FileAudio className="w-16 h-16 mx-auto text-slate-600 mb-4" />
             <h3 className="text-xl font-medium text-white mb-2">No transcriptions yet</h3>
             <p className="text-slate-400 mb-4">Upload your first audio file to get started</p>
-            <Button onClick={() => navigate('/')} className="bg-indigo-600 hover:bg-indigo-500">
+            <Button onClick={() => setShowUpload(true)} className="bg-indigo-600 hover:bg-indigo-500">
               <Upload className="w-4 h-4 mr-2" />
               Upload File
             </Button>
           </CardContent>
         </Card>
-      ) : (
+      ) : transcriptions.length > 0 && (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {transcriptions.map((transcription) => (
             <Card 
@@ -1428,6 +1453,52 @@ const LibraryPage = () => {
                     </div>
                     <div className="flex-1 min-w-0">
                       <h3 className="font-medium text-white truncate">{transcription.filename}</h3>
+                      <div className="flex items-center space-x-3 mt-1 text-xs text-slate-400">
+                        <span className="flex items-center">
+                          <Clock className="w-3 h-3 mr-1" />
+                          {formatDuration(transcription.duration)}
+                        </span>
+                        <span>{transcription.segments?.length || 0} segments</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center space-x-1 ml-2">
+                    <button 
+                      className={`p-2 rounded-md transition-colors ${copiedId === transcription.id ? "text-green-400 bg-green-400/10" : "text-cyan-400 hover:text-cyan-300 hover:bg-cyan-400/10"}`}
+                      onClick={() => handleCopyLink(transcription.id)}
+                      title="Copy link"
+                    >
+                      {copiedId === transcription.id ? (
+                        <Check className="w-4 h-4" />
+                      ) : (
+                        <Link className="w-4 h-4" />
+                      )}
+                    </button>
+                    <button 
+                      className="p-2 rounded-md text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-colors"
+                      onClick={() => handleDelete(transcription.id)}
+                      data-testid={`delete-${transcription.id}`}
+                      title="Delete transcription"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+                <div 
+                  className="mt-3 text-xs text-slate-500 cursor-pointer"
+                  onClick={() => navigate(`/transcription/${transcription.id}`)}
+                >
+                  <Calendar className="w-3 h-3 inline mr-1" />
+                  {formatDate(transcription.created_at)}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
                       <div className="flex items-center space-x-3 mt-1 text-xs text-slate-400">
                         <span className="flex items-center">
                           <Clock className="w-3 h-3 mr-1" />
