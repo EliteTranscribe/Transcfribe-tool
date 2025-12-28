@@ -1426,13 +1426,15 @@ const LibraryPage = () => {
           {transcriptions.map((transcription) => (
             <Card 
               key={transcription.id}
-              className="bg-slate-800/50 border-slate-700 hover:border-indigo-500/50 transition-colors cursor-pointer group"
-              onClick={() => navigate(`/transcription/${transcription.id}`)}
+              className="bg-slate-800/50 border-slate-700 hover:border-indigo-500/50 transition-colors group"
               data-testid={`transcription-card-${transcription.id}`}
             >
               <CardContent className="p-4">
                 <div className="flex items-start justify-between">
-                  <div className="flex items-center space-x-3">
+                  <div 
+                    className="flex items-center space-x-3 flex-1 cursor-pointer"
+                    onClick={() => navigate(`/transcription/${transcription.id}`)}
+                  >
                     <div className="w-10 h-10 bg-indigo-500/20 rounded-lg flex items-center justify-center">
                       <FileAudio className="w-5 h-5 text-indigo-400" />
                     </div>
@@ -1447,10 +1449,10 @@ const LibraryPage = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-1 relative z-10">
+                  <div className="flex items-center space-x-1 ml-2">
                     <button 
                       className={`p-2 rounded-md transition-colors ${copiedId === transcription.id ? "text-green-400 bg-green-400/10" : "text-cyan-400 hover:text-cyan-300 hover:bg-cyan-400/10"}`}
-                      onClick={(e) => { e.stopPropagation(); e.preventDefault(); handleCopyLink(transcription.id, e); }}
+                      onClick={() => handleCopyLink(transcription.id)}
                       title="Copy link"
                     >
                       {copiedId === transcription.id ? (
@@ -1461,7 +1463,7 @@ const LibraryPage = () => {
                     </button>
                     <button 
                       className="p-2 rounded-md text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-colors"
-                      onClick={(e) => { e.stopPropagation(); e.preventDefault(); handleDelete(transcription.id, e); }}
+                      onClick={() => handleDelete(transcription.id)}
                       data-testid={`delete-${transcription.id}`}
                       title="Delete transcription"
                     >
@@ -1469,7 +1471,10 @@ const LibraryPage = () => {
                     </button>
                   </div>
                 </div>
-                <div className="mt-3 text-xs text-slate-500">
+                <div 
+                  className="mt-3 text-xs text-slate-500 cursor-pointer"
+                  onClick={() => navigate(`/transcription/${transcription.id}`)}
+                >
                   <Calendar className="w-3 h-3 inline mr-1" />
                   {formatDate(transcription.created_at)}
                 </div>
