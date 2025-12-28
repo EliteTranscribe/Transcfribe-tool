@@ -751,30 +751,40 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulk
         parts.push(
           <span 
             key={`ann-${idx}`} 
-            className="bg-yellow-200 px-0.5 rounded cursor-pointer hover:bg-yellow-300 group relative"
+            className="bg-yellow-200 px-0.5 rounded cursor-pointer hover:bg-yellow-300 relative group"
             onClick={(e) => {
               e.stopPropagation();
-              if (onDeleteAnnotation && window.confirm('Remove this highlight?')) {
+              e.preventDefault();
+              if (onDeleteAnnotation) {
                 onDeleteAnnotation(ann.id);
               }
             }}
+            title="Click to remove highlight"
           >
             {annotatedText}
+            <span className="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none">
+              Click to remove
+            </span>
           </span>
         );
       } else if (ann.annotation_type === 'strikethrough') {
         parts.push(
           <span 
             key={`ann-${idx}`} 
-            className="line-through text-gray-400 bg-red-50 px-0.5 rounded cursor-pointer hover:bg-red-100"
+            className="line-through text-gray-400 bg-red-50 px-0.5 rounded cursor-pointer hover:bg-red-100 relative group"
             onClick={(e) => {
               e.stopPropagation();
-              if (onDeleteAnnotation && window.confirm('Remove this strikethrough?')) {
+              e.preventDefault();
+              if (onDeleteAnnotation) {
                 onDeleteAnnotation(ann.id);
               }
             }}
+            title="Click to remove strikethrough"
           >
             {annotatedText}
+            <span className="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 whitespace-nowrap pointer-events-none">
+              Click to remove
+            </span>
           </span>
         );
       }
