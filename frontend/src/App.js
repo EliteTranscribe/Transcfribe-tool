@@ -1270,10 +1270,6 @@ const TranscriptionDetail = () => {
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
-              
-              <Button variant="outline" onClick={handleDelete} data-testid="delete-btn">
-                <Trash2 className="w-4 h-4" />
-              </Button>
             </div>
           </div>
         </div>
