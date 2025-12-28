@@ -422,12 +422,29 @@ const UploadSection = ({ onUploadSuccess }) => {
 };
 
 // Audio Player Component - Left Sidebar Style
-const AudioPlayer = ({ fileUrl, currentTime, duration: propDuration, onTimeUpdate, onSeek }) => {
+const AudioPlayer = React.forwardRef(({ fileUrl, currentTime, duration: propDuration, onTimeUpdate, onSeek }, ref) => {
   const audioRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(propDuration || 0);
   const [isMuted, setIsMuted] = useState(false);
   const [playbackRate, setPlaybackRate] = useState(1);
+
+  // Expose methods via ref
+  React.useImperativeHandle(ref, () => ({
+    seekAndPlay: (time) => {
+      if (audioRef.current) {
+        audioRef.current.currentTime = time;
+        audioRef.current.play();
+        setIsPlaying(true);
+      }
+    },
+    pause: () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      }
+    }
+  }));
 
   const togglePlay = () => {
     if (audioRef.current) {
