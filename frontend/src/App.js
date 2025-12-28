@@ -1346,11 +1346,7 @@ const LibraryPage = () => {
     }
   };
 
-  const handleDelete = async (id, e) => {
-    if (e) {
-      e.stopPropagation();
-      e.preventDefault();
-    }
+  const handleDelete = async (id) => {
     if (!window.confirm('Are you sure you want to delete this transcription?')) return;
     
     try {
@@ -1362,11 +1358,7 @@ const LibraryPage = () => {
     }
   };
 
-  const handleCopyLink = async (id, e) => {
-    if (e) {
-      e.stopPropagation();
-      e.preventDefault();
-    }
+  const handleCopyLink = async (id) => {
     const url = `${window.location.origin}/transcription/${id}`;
     try {
       await navigator.clipboard.writeText(url);
