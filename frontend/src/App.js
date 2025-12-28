@@ -1447,11 +1447,11 @@ const LibraryPage = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <div className="flex items-center space-x-1">
                     <Button 
                       size="sm" 
                       variant="ghost" 
-                      className={copiedId === transcription.id ? "text-green-400 hover:text-green-300" : "text-cyan-400 hover:text-cyan-300"}
+                      className={copiedId === transcription.id ? "text-green-400 hover:text-green-300 hover:bg-green-400/10" : "text-cyan-400 hover:text-cyan-300 hover:bg-cyan-400/10"}
                       onClick={(e) => handleCopyLink(transcription.id, e)}
                       title="Copy link"
                     >
@@ -1464,9 +1464,10 @@ const LibraryPage = () => {
                     <Button 
                       size="sm" 
                       variant="ghost" 
-                      className="text-red-400 hover:text-red-300"
+                      className="text-red-400 hover:text-red-300 hover:bg-red-400/10"
                       onClick={(e) => handleDelete(transcription.id, e)}
                       data-testid={`delete-${transcription.id}`}
+                      title="Delete transcription"
                     >
                       <Trash2 className="w-4 h-4" />
                     </Button>
