@@ -1333,6 +1333,7 @@ const LibraryPage = () => {
   const navigate = useNavigate();
   const [transcriptions, setTranscriptions] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [copiedId, setCopiedId] = useState(null);
 
   useEffect(() => {
     fetchTranscriptions();
@@ -1359,6 +1360,27 @@ const LibraryPage = () => {
       toast.success('Transcription deleted');
     } catch (error) {
       toast.error('Failed to delete transcription');
+    }
+  };
+
+  const handleCopyLink = async (id, e) => {
+    e.stopPropagation();
+    const url = `${window.location.origin}/transcription/${id}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(id);
+      toast.success('Link copied to clipboard!');
+      setTimeout(() => setCopiedId(null), 2000);
+    } catch (err) {
+      const textArea = document.createElement('textarea');
+      textArea.value = url;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      setCopiedId(id);
+      toast.success('Link copied to clipboard!');
+      setTimeout(() => setCopiedId(null), 2000);
     }
   };
 
@@ -1423,15 +1445,30 @@ const LibraryPage = () => {
                       </div>
                     </div>
                   </div>
-                  <Button 
-                    size="sm" 
-                    variant="ghost" 
-                    className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300"
-                    onClick={(e) => handleDelete(transcription.id, e)}
-                    data-testid={`delete-${transcription.id}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
+                  <div className="flex items-center space-x-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Button 
+                      size="sm" 
+                      variant="ghost" 
+                      className={copiedId === transcription.id ? "text-green-400 hover:text-green-300" : "text-cyan-400 hover:text-cyan-300"}
+                      onClick={(e) => handleCopyLink(transcription.id, e)}
+                      title="Copy link"
+                    >
+                      {copiedId === transcription.id ? (
+                        <Check className="w-4 h-4" />
+                      ) : (
+                        <Link className="w-4 h-4" />
+                      )}
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      variant="ghost" 
+                      className="text-red-400 hover:text-red-300"
+                      onClick={(e) => handleDelete(transcription.id, e)}
+                      data-testid={`delete-${transcription.id}`}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
                 </div>
                 <div className="mt-3 text-xs text-slate-500">
                   <Calendar className="w-3 h-3 inline mr-1" />
