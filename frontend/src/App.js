@@ -6,13 +6,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Separator } from "@/components/ui/separator";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Toaster, toast } from "sonner";
 import {
@@ -32,20 +29,21 @@ import {
   LogOut,
   FileText,
   StickyNote,
-  Highlighter,
   ChevronDown,
   Edit3,
   Save,
   X,
   Plus,
   Mic,
-  Settings,
   Home,
-  List
+  List,
+  Mail,
+  AlertCircle
 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
+const ALLOWED_DOMAIN = "eliteediting.com";
 
 // Auth context
 const useAuth = () => {
@@ -74,20 +72,23 @@ const useAuth = () => {
     }
   }, []);
 
-  const login = async (sessionId) => {
+  const login = async (email) => {
     try {
-      const response = await axios.post(`${API}/auth/session`, 
-        { session_id: sessionId },
+      const response = await axios.post(`${API}/auth/login`, 
+        { email },
         { withCredentials: true }
       );
       const { user, session_token } = response.data;
       localStorage.setItem('session_token', session_token);
       setSessionToken(session_token);
       setUser(user);
-      return true;
+      return { success: true };
     } catch (error) {
       console.error('Login failed:', error);
-      return false;
+      return { 
+        success: false, 
+        error: error.response?.data?.detail || 'Login failed. Please try again.'
+      };
     }
   };
 
@@ -109,17 +110,6 @@ const useAuth = () => {
   useEffect(() => {
     checkAuth();
   }, [checkAuth]);
-
-  // Handle OAuth callback
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const sessionId = urlParams.get('session_id');
-    if (sessionId) {
-      login(sessionId).then(() => {
-        window.history.replaceState({}, document.title, window.location.pathname);
-      });
-    }
-  }, []);
 
   return { user, loading, login, logout, sessionToken };
 };
@@ -160,7 +150,33 @@ const formatDate = (dateStr) => {
 
 // Login Page Component
 const LoginPage = ({ onLogin }) => {
-  const authUrl = `https://demobackend.emergentagent.com/auth/v1/env/oauth/google?redirect_url=${encodeURIComponent(window.location.origin)}`;
+  const [email, setEmail] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+    
+    // Client-side validation
+    if (!email.trim()) {
+      setError('Please enter your email address');
+      return;
+    }
+    
+    if (!email.toLowerCase().endsWith(`@${ALLOWED_DOMAIN}`)) {
+      setError(`Access is restricted to @${ALLOWED_DOMAIN} email addresses`);
+      return;
+    }
+
+    setLoading(true);
+    const result = await onLogin(email);
+    setLoading(false);
+    
+    if (!result.success) {
+      setError(result.error);
+    }
+  };
   
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
@@ -171,23 +187,58 @@ const LoginPage = ({ onLogin }) => {
           </div>
           <CardTitle className="text-2xl font-bold text-white">TranscribeTool</CardTitle>
           <CardDescription className="text-slate-400">
-            Powerful audio transcription with speaker diarization
+            Elite Editing Team Transcription Portal
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <a href={authUrl}>
-            <Button className="w-full bg-white hover:bg-gray-100 text-gray-900" size="lg" data-testid="google-login-btn">
-              <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
-                <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
-                <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
-                <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
-                <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
-              </svg>
-              Continue with Google
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="email" className="text-slate-300">Work Email</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder={`you@${ALLOWED_DOMAIN}`}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="pl-10 bg-slate-700 border-slate-600 text-white placeholder:text-slate-500"
+                  disabled={loading}
+                  data-testid="email-input"
+                />
+              </div>
+            </div>
+            
+            {error && (
+              <div className="flex items-center space-x-2 text-red-400 text-sm bg-red-400/10 p-3 rounded-lg">
+                <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                <span>{error}</span>
+              </div>
+            )}
+            
+            <Button 
+              type="submit" 
+              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white" 
+              size="lg"
+              disabled={loading}
+              data-testid="login-btn"
+            >
+              {loading ? (
+                <span className="flex items-center">
+                  <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                  </svg>
+                  Signing in...
+                </span>
+              ) : (
+                'Sign In'
+              )}
             </Button>
-          </a>
-          <div className="text-center text-xs text-slate-500">
-            By continuing, you agree to our Terms of Service and Privacy Policy
+          </form>
+          
+          <div className="text-center text-xs text-slate-500 pt-2">
+            Access restricted to @{ALLOWED_DOMAIN} team members
           </div>
         </CardContent>
       </Card>
@@ -222,13 +273,11 @@ const Header = ({ user, onLogout }) => {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="flex items-center space-x-2" data-testid="user-menu-btn">
-                {user?.picture ? (
-                  <img src={user.picture} alt={user.name} className="w-8 h-8 rounded-full" />
-                ) : (
-                  <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center">
-                    <User className="w-4 h-4 text-white" />
-                  </div>
-                )}
+                <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center">
+                  <span className="text-white text-sm font-medium">
+                    {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                  </span>
+                </div>
                 <span className="text-slate-300 hidden sm:inline">{user?.name}</span>
                 <ChevronDown className="w-4 h-4 text-slate-400" />
               </Button>
@@ -260,10 +309,9 @@ const UploadSection = ({ onUploadSuccess }) => {
   const handleFile = async (file) => {
     if (!file) return;
     
-    const allowedTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/m4a', 'audio/aac', 'audio/ogg', 'audio/flac', 'video/mp4', 'audio/aiff', 'audio/x-m4a'];
     const allowedExtensions = ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.mp4', '.aiff', '.aif'];
-    
     const fileExt = '.' + file.name.split('.').pop().toLowerCase();
+    
     if (!allowedExtensions.includes(fileExt)) {
       toast.error(`File type not supported. Allowed: ${allowedExtensions.join(', ')}`);
       return;
@@ -372,14 +420,7 @@ const AudioPlayer = ({ fileUrl, currentTime, onTimeUpdate, onSeek }) => {
   const audioRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(1);
   const [isMuted, setIsMuted] = useState(false);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.currentTime = currentTime;
-    }
-  }, []);
 
   const togglePlay = () => {
     if (audioRef.current) {
@@ -434,7 +475,6 @@ const AudioPlayer = ({ fileUrl, currentTime, onTimeUpdate, onSeek }) => {
         onEnded={() => setIsPlaying(false)}
       />
       
-      {/* Progress bar */}
       <div 
         className="h-2 bg-slate-700 rounded-full cursor-pointer"
         onClick={handleSeek}
@@ -446,13 +486,11 @@ const AudioPlayer = ({ fileUrl, currentTime, onTimeUpdate, onSeek }) => {
         />
       </div>
       
-      {/* Time display */}
       <div className="flex justify-between text-sm text-slate-400">
         <span>{formatDuration(currentTime)}</span>
         <span>{formatDuration(duration)}</span>
       </div>
       
-      {/* Controls */}
       <div className="flex items-center justify-center space-x-4">
         <Button variant="ghost" size="sm" onClick={() => skip(-10)} className="text-slate-400 hover:text-white" data-testid="skip-back-btn">
           <SkipBack className="w-5 h-5" />
@@ -661,7 +699,6 @@ const TranscriptionDetail = () => {
   const [transcription, setTranscription] = useState(null);
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
-  const [activeTab, setActiveTab] = useState('transcript');
 
   useEffect(() => {
     fetchTranscription();
@@ -768,7 +805,6 @@ const TranscriptionDetail = () => {
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
-      {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
           <Button variant="ghost" className="text-slate-400 hover:text-white mb-2" onClick={() => navigate('/library')}>
@@ -815,7 +851,6 @@ const TranscriptionDetail = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Audio Player */}
         <div className="lg:col-span-1">
           <Card className="bg-slate-800/50 border-slate-700">
             <CardContent className="p-4">
@@ -828,7 +863,6 @@ const TranscriptionDetail = () => {
             </CardContent>
           </Card>
           
-          {/* Notes */}
           <Card className="bg-slate-800/50 border-slate-700 mt-4">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg text-white flex items-center">
@@ -846,7 +880,6 @@ const TranscriptionDetail = () => {
           </Card>
         </div>
 
-        {/* Transcript */}
         <div className="lg:col-span-2">
           <Card className="bg-slate-800/50 border-slate-700">
             <CardHeader className="pb-2">
@@ -926,8 +959,8 @@ const LibraryPage = () => {
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-white">Library</h1>
-          <p className="text-slate-400 mt-1">Your transcribed files</p>
+          <h1 className="text-3xl font-bold text-white">Team Library</h1>
+          <p className="text-slate-400 mt-1">All transcriptions shared across the team</p>
         </div>
         <Button onClick={() => navigate('/')} className="bg-indigo-600 hover:bg-indigo-500">
           <Upload className="w-4 h-4 mr-2" />
@@ -1011,7 +1044,7 @@ const HomePage = () => {
           Transcribe Audio with AI
         </h1>
         <p className="text-xl text-slate-400">
-          Upload your audio files and get accurate transcriptions with speaker detection
+          Upload audio files and get accurate transcriptions with speaker detection
         </p>
       </div>
 
@@ -1054,7 +1087,7 @@ const HomePage = () => {
 
 // Main App Component
 function App() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading, login, logout } = useAuth();
 
   if (loading) {
     return (
@@ -1067,7 +1100,7 @@ function App() {
   if (!user) {
     return (
       <>
-        <LoginPage />
+        <LoginPage onLogin={login} />
         <Toaster position="top-center" theme="dark" />
       </>
     );
