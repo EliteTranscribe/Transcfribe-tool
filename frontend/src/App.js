@@ -1233,9 +1233,29 @@ const TranscriptionDetail = () => {
             </div>
             
             <div className="flex items-center space-x-3">
+              <Button 
+                variant="outline" 
+                onClick={handleCopyLink}
+                className="flex items-center"
+                data-testid="share-btn"
+              >
+                {linkCopied ? (
+                  <>
+                    <Check className="w-4 h-4 mr-2 text-green-600" />
+                    Copied!
+                  </>
+                ) : (
+                  <>
+                    <Link className="w-4 h-4 mr-2" />
+                    Share Link
+                  </>
+                )}
+              </Button>
+              
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button className="bg-yellow-400 hover:bg-yellow-500 text-gray-900" data-testid="download-btn">
+                    <Download className="w-4 h-4 mr-2" />
                     Download
                   </Button>
                 </DropdownMenuTrigger>
