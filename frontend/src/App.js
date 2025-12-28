@@ -798,7 +798,6 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulk
       <div 
         className={`py-4 border-b border-gray-100 ${isActive ? 'bg-yellow-50' : ''} cursor-pointer hover:bg-gray-50`}
         data-testid={`segment-${segment.id}`}
-        onClick={() => onClick(segment.start)}
       >
         {/* Speaker and timestamp row */}
         <div className="flex items-center space-x-2 mb-2">
@@ -811,10 +810,11 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulk
           </button>
           
           <button 
-            className="flex items-center text-gray-400 hover:text-cyan-600 text-sm"
+            className="flex items-center bg-cyan-50 hover:bg-cyan-100 text-cyan-700 px-2 py-1 rounded text-sm font-medium transition-colors"
             onClick={(e) => { e.stopPropagation(); onClick(segment.start); }}
+            title="Click to play from here"
           >
-            <Play className="w-3 h-3 mr-1" />
+            <Play className="w-3 h-3 mr-1 fill-current" />
             {formatDuration(segment.start)}
           </button>
           
