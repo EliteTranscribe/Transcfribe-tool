@@ -550,23 +550,31 @@ const AudioPlayer = ({ fileUrl, currentTime, duration: propDuration, onTimeUpdat
 };
 
 // Transcription Segment Component - Clean Style
-const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onTextEdit }) => {
+const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulkSpeakerChange, onTextEdit }) => {
   const [editing, setEditing] = useState(false);
   const [editedText, setEditedText] = useState(segment.text);
-  const [editingSpeaker, setEditingSpeaker] = useState(false);
+  const [speakerDialogOpen, setSpeakerDialogOpen] = useState(false);
   const [newSpeaker, setNewSpeaker] = useState(segment.speaker);
+  const [changeAll, setChangeAll] = useState(true);
 
-  // Speaker colors
-  const speakerColors = {
-    'Speaker 1': 'text-cyan-600',
-    'Speaker 2': 'text-blue-600',
-    'Speaker 3': 'text-teal-600',
-    'Speaker 4': 'text-indigo-600',
-    'Speaker 5': 'text-purple-600',
-  };
-
+  // Speaker colors - map by name for consistency
   const getSpeakerColor = (speaker) => {
-    return speakerColors[speaker] || 'text-cyan-600';
+    const colors = [
+      'text-cyan-600',
+      'text-blue-600', 
+      'text-teal-600',
+      'text-indigo-600',
+      'text-purple-600',
+      'text-pink-600',
+      'text-orange-600',
+      'text-green-600',
+    ];
+    // Generate consistent color based on speaker name
+    let hash = 0;
+    for (let i = 0; i < speaker.length; i++) {
+      hash = speaker.charCodeAt(i) + ((hash << 5) - hash);
+    }
+    return colors[Math.abs(hash) % colors.length];
   };
 
   const handleSave = () => {
@@ -575,80 +583,120 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onText
   };
 
   const handleSpeakerSave = () => {
-    onSpeakerChange(segment.id, newSpeaker);
-    setEditingSpeaker(false);
+    if (changeAll) {
+      onBulkSpeakerChange(segment.speaker, newSpeaker);
+    } else {
+      onSpeakerChange(segment.id, newSpeaker);
+    }
+    setSpeakerDialogOpen(false);
+  };
+
+  const openSpeakerDialog = () => {
+    setNewSpeaker(segment.speaker);
+    setChangeAll(true);
+    setSpeakerDialogOpen(true);
   };
 
   return (
-    <div 
-      className={`py-4 border-b border-gray-100 ${isActive ? 'bg-yellow-50' : ''}`}
-      data-testid={`segment-${segment.id}`}
-    >
-      {/* Speaker and timestamp row */}
-      <div className="flex items-center space-x-2 mb-2">
-        {editingSpeaker ? (
-          <div className="flex items-center space-x-2">
-            <Input 
-              value={newSpeaker}
-              onChange={(e) => setNewSpeaker(e.target.value)}
-              className="w-32 h-7 text-sm"
-              onClick={(e) => e.stopPropagation()}
-            />
-            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); handleSpeakerSave(); }}>
-              <Save className="w-3 h-3" />
-            </Button>
-            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setEditingSpeaker(false); }}>
-              <X className="w-3 h-3" />
-            </Button>
-          </div>
-        ) : (
+    <>
+      <div 
+        className={`py-4 border-b border-gray-100 ${isActive ? 'bg-yellow-50' : ''}`}
+        data-testid={`segment-${segment.id}`}
+      >
+        {/* Speaker and timestamp row */}
+        <div className="flex items-center space-x-2 mb-2">
           <button
-            className={`font-medium ${getSpeakerColor(segment.speaker)} hover:underline`}
-            onClick={(e) => { e.stopPropagation(); setEditingSpeaker(true); }}
+            className={`font-medium ${getSpeakerColor(segment.speaker)} hover:underline flex items-center`}
+            onClick={(e) => { e.stopPropagation(); openSpeakerDialog(); }}
           >
+            <Users className="w-3 h-3 mr-1" />
             {segment.speaker}
           </button>
+          
+          <button 
+            className="flex items-center text-gray-400 hover:text-cyan-600 text-sm"
+            onClick={() => onClick(segment.start)}
+          >
+            <Play className="w-3 h-3 mr-1" />
+            {formatDuration(segment.start)}
+          </button>
+          
+          <button 
+            className="ml-auto text-gray-400 hover:text-gray-600"
+            onClick={(e) => { e.stopPropagation(); setEditing(!editing); }}
+            data-testid={`edit-segment-${segment.id}`}
+          >
+            <Edit3 className="w-4 h-4" />
+          </button>
+        </div>
+        
+        {/* Text content */}
+        {editing ? (
+          <div className="space-y-2 ml-0" onClick={(e) => e.stopPropagation()}>
+            <Textarea 
+              value={editedText}
+              onChange={(e) => setEditedText(e.target.value)}
+              className="w-full"
+              rows={3}
+            />
+            <div className="flex space-x-2">
+              <Button size="sm" onClick={handleSave}>
+                <Save className="w-3 h-3 mr-1" /> Save
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <p className="text-gray-700 leading-relaxed">{segment.text}</p>
         )}
-        
-        <button 
-          className="flex items-center text-gray-400 hover:text-cyan-600 text-sm"
-          onClick={() => onClick(segment.start)}
-        >
-          <Play className="w-3 h-3 mr-1" />
-          {formatDuration(segment.start)}
-        </button>
-        
-        <button 
-          className="ml-auto text-gray-400 hover:text-gray-600"
-          onClick={(e) => { e.stopPropagation(); setEditing(!editing); }}
-          data-testid={`edit-segment-${segment.id}`}
-        >
-          <Edit3 className="w-4 h-4" />
-        </button>
       </div>
-      
-      {/* Text content */}
-      {editing ? (
-        <div className="space-y-2 ml-0" onClick={(e) => e.stopPropagation()}>
-          <Textarea 
-            value={editedText}
-            onChange={(e) => setEditedText(e.target.value)}
-            className="w-full"
-            rows={3}
-          />
-          <div className="flex space-x-2">
-            <Button size="sm" onClick={handleSave}>
-              <Save className="w-3 h-3 mr-1" /> Save
-            </Button>
-            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+
+      {/* Speaker Rename Dialog */}
+      <Dialog open={speakerDialogOpen} onOpenChange={setSpeakerDialogOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Rename Speaker</DialogTitle>
+            <DialogDescription>
+              Change the name for "{segment.speaker}"
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label htmlFor="speaker-name">Speaker Name</Label>
+              <Input
+                id="speaker-name"
+                value={newSpeaker}
+                onChange={(e) => setNewSpeaker(e.target.value)}
+                placeholder="Enter speaker name"
+              />
+            </div>
+            <div className="flex items-center space-x-2">
+              <Checkbox 
+                id="change-all" 
+                checked={changeAll}
+                onCheckedChange={setChangeAll}
+              />
+              <label 
+                htmlFor="change-all" 
+                className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+              >
+                Change all "{segment.speaker}" to "{newSpeaker || '...'}"
+              </label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setSpeakerDialogOpen(false)}>
               Cancel
             </Button>
-          </div>
-        </div>
-      ) : (
-        <p className="text-gray-700 leading-relaxed">{segment.text}</p>
-      )}
-    </div>
+            <Button onClick={handleSpeakerSave} disabled={!newSpeaker.trim()}>
+              Save Changes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 };
 
