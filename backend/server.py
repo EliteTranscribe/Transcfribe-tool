@@ -142,6 +142,10 @@ class SpeakerUpdate(BaseModel):
     segment_id: int
     speaker: str
 
+class BulkSpeakerUpdate(BaseModel):
+    old_speaker: str
+    new_speaker: str
+
 class TranscriptionUpdate(BaseModel):
     segments: List[TranscriptionSegment]
 
