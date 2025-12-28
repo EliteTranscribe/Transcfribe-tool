@@ -1234,14 +1234,13 @@ const TranscriptionDetail = () => {
             
             <div className="flex items-center space-x-3">
               <Button 
-                variant="outline" 
                 onClick={handleCopyLink}
-                className="flex items-center"
+                className={linkCopied ? "bg-green-500 hover:bg-green-600 text-white" : "bg-cyan-500 hover:bg-cyan-600 text-white"}
                 data-testid="share-btn"
               >
                 {linkCopied ? (
                   <>
-                    <Check className="w-4 h-4 mr-2 text-green-600" />
+                    <Check className="w-4 h-4 mr-2" />
                     Copied!
                   </>
                 ) : (
