@@ -1233,6 +1233,9 @@ const TranscriptionDetail = () => {
                 onSpeakerChange={handleSpeakerChange}
                 onBulkSpeakerChange={handleBulkSpeakerChange}
                 onTextEdit={handleTextEdit}
+                annotations={annotations}
+                onAddAnnotation={handleAddAnnotation}
+                onDeleteAnnotation={handleDeleteAnnotation}
               />
             ))}
           </div>
