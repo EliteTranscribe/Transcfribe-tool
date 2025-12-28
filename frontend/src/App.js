@@ -825,9 +825,26 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulk
             </div>
           </div>
         ) : (
-          <p className="text-gray-700 leading-relaxed">{segment.text}</p>
+          <p 
+            ref={textRef}
+            className="text-gray-700 leading-relaxed select-text"
+            onMouseUp={handleMouseUp}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {renderAnnotatedText()}
+          </p>
         )}
       </div>
+
+      {/* Annotation Toolbar */}
+      {toolbarPosition && (
+        <AnnotationToolbar
+          position={toolbarPosition}
+          onHighlight={handleHighlight}
+          onStrikethrough={handleStrikethrough}
+          onClose={clearSelection}
+        />
+      )}
 
       {/* Speaker Rename Dialog */}
       <Dialog open={speakerDialogOpen} onOpenChange={setSpeakerDialogOpen}>
