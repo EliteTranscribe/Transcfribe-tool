@@ -271,11 +271,7 @@ const Header = ({ user, onLogout }) => {
         </div>
         
         <div className="flex items-center space-x-4">
-          <Button variant="ghost" className="text-slate-300 hover:text-white" onClick={() => navigate('/')} data-testid="home-btn">
-            <Home className="w-4 h-4 mr-2" />
-            Home
-          </Button>
-          <Button variant="ghost" className="text-slate-300 hover:text-white" onClick={() => navigate('/library')} data-testid="library-btn">
+          <Button variant="ghost" className="text-slate-300 hover:text-white" onClick={() => navigate('/')} data-testid="library-btn">
             <List className="w-4 h-4 mr-2" />
             Library
           </Button>
