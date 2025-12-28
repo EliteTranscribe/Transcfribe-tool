@@ -44,7 +44,11 @@ import {
   Home,
   List,
   Mail,
-  AlertCircle
+  AlertCircle,
+  Share2,
+  Link,
+  Copy,
+  Check
 } from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
