@@ -567,7 +567,7 @@ const AudioPlayer = React.forwardRef(({ fileUrl, currentTime, duration: propDura
       </div>
     </div>
   );
-};
+});
 
 // Annotation Toolbar Component
 const AnnotationToolbar = ({ position, onHighlight, onStrikethrough, onClose }) => {
