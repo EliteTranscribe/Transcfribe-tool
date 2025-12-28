@@ -80,3 +80,7 @@ agenthub/agents/youtube/db
 android-sdk/ backend/uploads/12e7b842-bfb5-491d-9b77-bef2362a3e1c.mp4
 backend/uploads/12e7b842-bfb5-491d-9b77-bef2362a3e1c.mp4
 backend/uploads/b893f8cf-e6d8-4e2d-a4b4-29f4812e8d76.mp4
+-e 
+# Environment files
+*.env
+*.env.*
