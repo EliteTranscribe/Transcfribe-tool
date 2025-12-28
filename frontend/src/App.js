@@ -1447,12 +1447,10 @@ const LibraryPage = () => {
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center space-x-1">
-                    <Button 
-                      size="sm" 
-                      variant="ghost" 
-                      className={copiedId === transcription.id ? "text-green-400 hover:text-green-300 hover:bg-green-400/10" : "text-cyan-400 hover:text-cyan-300 hover:bg-cyan-400/10"}
-                      onClick={(e) => handleCopyLink(transcription.id, e)}
+                  <div className="flex items-center space-x-1 relative z-10">
+                    <button 
+                      className={`p-2 rounded-md transition-colors ${copiedId === transcription.id ? "text-green-400 bg-green-400/10" : "text-cyan-400 hover:text-cyan-300 hover:bg-cyan-400/10"}`}
+                      onClick={(e) => { e.stopPropagation(); e.preventDefault(); handleCopyLink(transcription.id, e); }}
                       title="Copy link"
                     >
                       {copiedId === transcription.id ? (
@@ -1460,17 +1458,15 @@ const LibraryPage = () => {
                       ) : (
                         <Link className="w-4 h-4" />
                       )}
-                    </Button>
-                    <Button 
-                      size="sm" 
-                      variant="ghost" 
-                      className="text-red-400 hover:text-red-300 hover:bg-red-400/10"
-                      onClick={(e) => handleDelete(transcription.id, e)}
+                    </button>
+                    <button 
+                      className="p-2 rounded-md text-red-400 hover:text-red-300 hover:bg-red-400/10 transition-colors"
+                      onClick={(e) => { e.stopPropagation(); e.preventDefault(); handleDelete(transcription.id, e); }}
                       data-testid={`delete-${transcription.id}`}
                       title="Delete transcription"
                     >
                       <Trash2 className="w-4 h-4" />
-                    </Button>
+                    </button>
                   </div>
                 </div>
                 <div className="mt-3 text-xs text-slate-500">
