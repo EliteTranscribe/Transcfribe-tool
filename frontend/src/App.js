@@ -848,9 +848,9 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulk
         ) : (
           <p 
             ref={textRef}
-            className="text-gray-700 leading-relaxed select-text"
+            className="text-gray-700 leading-relaxed select-text cursor-text"
             onMouseUp={handleMouseUp}
-            onClick={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => { e.stopPropagation(); onClick(segment.start); }}
           >
             {renderAnnotatedText()}
           </p>
