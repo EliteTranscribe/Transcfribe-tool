@@ -1561,7 +1561,7 @@ function App() {
       <BrowserRouter>
         <Header user={user} onLogout={logout} />
         <Routes>
-          <Route path="/" element={<HomePage />} />
+          <Route path="/" element={<LibraryPage />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/transcription/:id" element={<TranscriptionDetail />} />
         </Routes>
