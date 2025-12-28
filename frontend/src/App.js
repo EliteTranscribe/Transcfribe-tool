@@ -1029,12 +1029,35 @@ const TranscriptionDetail = () => {
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [annotations, setAnnotations] = useState([]);
+  const [linkCopied, setLinkCopied] = useState(false);
   const audioPlayerRef = useRef(null);
 
   useEffect(() => {
     fetchTranscription();
     fetchAnnotations();
   }, [id]);
+
+  // Copy link to clipboard
+  const handleCopyLink = async () => {
+    const url = window.location.href;
+    try {
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      toast.success('Link copied to clipboard!');
+      setTimeout(() => setLinkCopied(false), 2000);
+    } catch (err) {
+      // Fallback for older browsers
+      const textArea = document.createElement('textarea');
+      textArea.value = url;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+      setLinkCopied(true);
+      toast.success('Link copied to clipboard!');
+      setTimeout(() => setLinkCopied(false), 2000);
+    }
+  };
 
   // Seek to time and auto-play
   const handleSeekAndPlay = (time) => {
