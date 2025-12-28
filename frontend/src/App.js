@@ -1003,6 +1003,7 @@ const TranscriptionDetail = () => {
                 isActive={activeSegment?.id === segment.id}
                 onClick={setCurrentTime}
                 onSpeakerChange={handleSpeakerChange}
+                onBulkSpeakerChange={handleBulkSpeakerChange}
                 onTextEdit={handleTextEdit}
               />
             ))}
