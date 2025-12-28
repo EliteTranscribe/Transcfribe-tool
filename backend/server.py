@@ -7,7 +7,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 import os
 import logging
 from pathlib import Path
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, EmailStr
 from typing import List, Optional
 import uuid
 from datetime import datetime, timezone, timedelta
@@ -17,7 +17,7 @@ from docx import Document
 from docx.shared import Pt, RGBColor
 from fpdf import FPDF
 import tempfile
-import httpx
+import secrets
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
@@ -31,11 +31,11 @@ db = client[os.environ['DB_NAME']]
 UPLOADS_DIR = ROOT_DIR / "uploads"
 UPLOADS_DIR.mkdir(exist_ok=True)
 
-# Emergent Auth configuration
-EMERGENT_AUTH_URL = "https://demobackend.emergentagent.com/auth/v1/env/oauth/session-data"
-
 # AssemblyAI configuration
 aai.settings.api_key = os.environ.get('ASSEMBLYAI_API_KEY')
+
+# Allowed email domain for team access
+ALLOWED_EMAIL_DOMAIN = "eliteediting.com"
 
 # Create the main app without a prefix
 app = FastAPI()
@@ -63,7 +63,6 @@ class User(BaseModel):
     id: str = Field(default_factory=lambda: str(uuid.uuid4()))
     email: str
     name: str
-    picture: Optional[str] = None
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class UserSession(BaseModel):
@@ -74,10 +73,10 @@ class UserSession(BaseModel):
     expires_at: datetime
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
-class SessionRequest(BaseModel):
-    session_id: str
+class EmailLoginRequest(BaseModel):
+    email: EmailStr
 
-class SessionResponse(BaseModel):
+class LoginResponse(BaseModel):
     user: dict
     session_token: str
 
@@ -148,6 +147,17 @@ class TranscriptionUpdate(BaseModel):
 
 # ============ Auth Helpers ============
 
+def validate_email_domain(email: str) -> bool:
+    """Check if email belongs to allowed domain"""
+    return email.lower().endswith(f"@{ALLOWED_EMAIL_DOMAIN}")
+
+def get_name_from_email(email: str) -> str:
+    """Extract name from email address"""
+    local_part = email.split('@')[0]
+    # Convert john.doe to John Doe
+    name_parts = local_part.replace('.', ' ').replace('_', ' ').replace('-', ' ').split()
+    return ' '.join(part.capitalize() for part in name_parts)
+
 async def get_current_user(request: Request, authorization: Optional[str] = Header(None)):
     """Get current user from session_token in cookies or Authorization header"""
     session_token = None
@@ -189,70 +199,49 @@ async def get_current_user(request: Request, authorization: Optional[str] = Head
 async def root():
     return {"message": "Transcribe Tool API"}
 
-@api_router.post("/auth/session", response_model=SessionResponse)
-async def create_session(session_req: SessionRequest, response: FastAPIResponse):
-    """Exchange session_id for user data and create session_token"""
-    try:
-        # Call Emergent Auth API to get user data
-        async with httpx.AsyncClient() as http_client:
-            auth_response = await http_client.get(
-                EMERGENT_AUTH_URL,
-                headers={"X-Session-ID": session_req.session_id},
-                timeout=10.0
-            )
-
-            if auth_response.status_code != 200:
-                raise HTTPException(status_code=401, detail="Invalid session ID")
-
-            user_data = auth_response.json()
-
-    except httpx.RequestError as e:
-        logging.error(f"Error calling Emergent Auth: {e}")
-        raise HTTPException(status_code=500, detail="Authentication service error")
-
+@api_router.post("/auth/login", response_model=LoginResponse)
+async def email_login(login_req: EmailLoginRequest, response: FastAPIResponse):
+    """Login with email - restricted to eliteediting.com domain"""
+    email = login_req.email.lower().strip()
+    
+    # Validate email domain
+    if not validate_email_domain(email):
+        raise HTTPException(
+            status_code=403, 
+            detail=f"Access restricted to @{ALLOWED_EMAIL_DOMAIN} email addresses"
+        )
+    
     # Check if user exists, if not create
-    existing_user = await db.users.find_one({"email": user_data['email']}, {"_id": 0})
-
+    existing_user = await db.users.find_one({"email": email}, {"_id": 0})
+    
     if not existing_user:
         # Create new user
         user = User(
-            id=user_data['id'],
-            email=user_data['email'],
-            name=user_data['name'],
-            picture=user_data.get('picture')
+            email=email,
+            name=get_name_from_email(email)
         )
         doc = user.model_dump()
         doc['created_at'] = doc['created_at'].isoformat()
         await db.users.insert_one(doc)
         user_dict = user.model_dump()
     else:
-        # Update existing user
-        update_data = {
-            "name": user_data['name'],
-            "picture": user_data.get('picture')
-        }
-        await db.users.update_one(
-            {"email": user_data['email']},
-            {"$set": update_data}
-        )
-        existing_user = await db.users.find_one({"email": user_data['email']}, {"_id": 0})
         user_dict = existing_user
-
-    # Create session with 7 days expiry
-    session_token = user_data['session_token']
-    expires_at = datetime.now(timezone.utc) + timedelta(days=7)
-
+    
+    # Generate session token
+    session_token = secrets.token_urlsafe(32)
+    expires_at = datetime.now(timezone.utc) + timedelta(days=30)  # 30 day session
+    
     session = UserSession(
         user_id=user_dict['id'],
         session_token=session_token,
         expires_at=expires_at
     )
-
+    
     session_doc = session.model_dump()
     session_doc['expires_at'] = session_doc['expires_at'].isoformat()
     session_doc['created_at'] = session_doc['created_at'].isoformat()
     await db.user_sessions.insert_one(session_doc)
-
+    
     # Set httpOnly cookie
     response.set_cookie(
         key="session_token",
@@ -260,16 +249,17 @@ async def create_session(session_req: SessionRequest, response: FastAPIResponse)
         httponly=True,
         secure=True,
         samesite="none",
-        max_age=7 * 24 * 60 * 60,
+        max_age=30 * 24 * 60 * 60,  # 30 days
         path="/"
     )
-
-    return SessionResponse(
+    
+    logging.info(f"User logged in: {email}")
+    
+    return LoginResponse(
         user={
             "id": user_dict['id'],
             "email": user_dict['email'],
-            "name": user_dict['name'],
-            "picture": user_dict.get('picture')
+            "name": user_dict['name']
         },
         session_token=session_token
     )
@@ -279,8 +269,7 @@ async def get_me(current_user: dict = Depends(get_current_user)):
     return {
         "id": current_user['id'],
         "email": current_user['email'],
-        "name": current_user['name'],
-        "picture": current_user.get('picture')
+        "name": current_user['name']
     }
 
 @api_router.post("/auth/logout")
@@ -405,9 +394,10 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
 
         doc = transcription.model_dump()
         doc['created_at'] = doc['created_at'].isoformat()
+        doc['uploaded_by'] = current_user['name']  # Track who uploaded
         await db.transcriptions.insert_one(doc)
 
-        logging.info(f"Transcription saved with {len(segments)} segments")
+        logging.info(f"Transcription saved with {len(segments)} segments by {current_user['name']}")
 
         return {"transcription_id": transcription.id, "message": "File uploaded and transcribed successfully"}
 
@@ -419,6 +409,7 @@ async def upload_file(file: UploadFile = File(...), current_user: dict = Depends
 
 @api_router.get("/transcriptions", response_model=List[Transcription])
 async def get_transcriptions(current_user: dict = Depends(get_current_user)):
+    # Return ALL transcriptions for shared library access
     transcriptions = await db.transcriptions.find(
         {},
         {"_id": 0}
