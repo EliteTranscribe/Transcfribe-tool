@@ -1033,13 +1033,9 @@ const TranscriptionDetail = () => {
 
   // Seek to time and auto-play
   const handleSeekAndPlay = (time) => {
-    console.log('handleSeekAndPlay called with time:', time);
     setCurrentTime(time);
     if (audioPlayerRef.current) {
-      console.log('audioPlayerRef.current exists, calling seekAndPlay');
       audioPlayerRef.current.seekAndPlay(time);
-    } else {
-      console.log('audioPlayerRef.current is null');
     }
   };
 
