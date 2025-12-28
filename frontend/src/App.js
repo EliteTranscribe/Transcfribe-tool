@@ -1014,12 +1014,20 @@ const TranscriptionDetail = () => {
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [annotations, setAnnotations] = useState([]);
-  const audioRef = useRef(null);
+  const audioPlayerRef = useRef(null);
 
   useEffect(() => {
     fetchTranscription();
     fetchAnnotations();
   }, [id]);
+
+  // Seek to time and auto-play
+  const handleSeekAndPlay = (time) => {
+    setCurrentTime(time);
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.seekAndPlay(time);
+    }
+  };
 
   const fetchTranscription = async () => {
     try {
