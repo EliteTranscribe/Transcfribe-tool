@@ -838,6 +838,24 @@ const TranscriptionDetail = () => {
     }
   };
 
+  const handleBulkSpeakerChange = async (oldSpeaker, newSpeaker) => {
+    try {
+      const response = await apiClient.put(`/transcriptions/${id}/speaker/bulk`, {
+        old_speaker: oldSpeaker,
+        new_speaker: newSpeaker
+      });
+      setTranscription(prev => ({
+        ...prev,
+        segments: prev.segments.map(seg => 
+          seg.speaker === oldSpeaker ? { ...seg, speaker: newSpeaker } : seg
+        )
+      }));
+      toast.success(`Updated ${response.data.updated_count} segments to "${newSpeaker}"`);
+    } catch (error) {
+      toast.error('Failed to update speakers');
+    }
+  };
+
   const handleTextEdit = async (segmentId, newText) => {
     const updatedSegments = transcription.segments.map(seg => 
       seg.id === segmentId ? { ...seg, text: newText } : seg
