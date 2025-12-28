@@ -996,9 +996,12 @@ const TranscriptionDetail = () => {
   const [transcription, setTranscription] = useState(null);
   const [loading, setLoading] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
+  const [annotations, setAnnotations] = useState([]);
+  const audioRef = useRef(null);
 
   useEffect(() => {
     fetchTranscription();
+    fetchAnnotations();
   }, [id]);
 
   const fetchTranscription = async () => {
@@ -1010,6 +1013,38 @@ const TranscriptionDetail = () => {
       navigate('/library');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchAnnotations = async () => {
+    try {
+      const response = await apiClient.get(`/annotations/${id}`);
+      setAnnotations(response.data);
+    } catch (error) {
+      console.error('Failed to fetch annotations:', error);
+    }
+  };
+
+  const handleAddAnnotation = async (annotationData) => {
+    try {
+      const response = await apiClient.post('/annotations', {
+        transcription_id: id,
+        ...annotationData
+      });
+      setAnnotations(prev => [...prev, response.data]);
+      toast.success(annotationData.annotation_type === 'highlight' ? 'Text highlighted' : 'Text strikethrough added');
+    } catch (error) {
+      toast.error('Failed to add annotation');
+    }
+  };
+
+  const handleDeleteAnnotation = async (annotationId) => {
+    try {
+      await apiClient.delete(`/annotations/${annotationId}`);
+      setAnnotations(prev => prev.filter(a => a.id !== annotationId));
+      toast.success('Annotation removed');
+    } catch (error) {
+      toast.error('Failed to remove annotation');
     }
   };
 
