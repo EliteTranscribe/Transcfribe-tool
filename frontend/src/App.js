@@ -432,14 +432,10 @@ const AudioPlayer = React.forwardRef(({ fileUrl, currentTime, duration: propDura
   // Expose methods via ref
   React.useImperativeHandle(ref, () => ({
     seekAndPlay: (time) => {
-      console.log('AudioPlayer seekAndPlay called with time:', time);
       if (audioRef.current) {
-        console.log('audioRef.current exists, seeking to', time);
         audioRef.current.currentTime = time;
-        audioRef.current.play().catch(e => console.log('Play error:', e));
+        audioRef.current.play().catch(e => console.error('Play failed:', e));
         setIsPlaying(true);
-      } else {
-        console.log('audioRef.current is null');
       }
     },
     pause: () => {
