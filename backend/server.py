@@ -479,6 +479,53 @@ async def update_speaker(transcription_id: str, update: SpeakerUpdate, current_u
 
     return {"message": "Speaker updated successfully"}
 
+@api_router.put("/transcriptions/{transcription_id}/speaker/bulk")
+async def bulk_update_speaker(transcription_id: str, update: BulkSpeakerUpdate, current_user: dict = Depends(get_current_user)):
+    """Update all instances of a speaker name to a new name"""
+    transcription = await db.transcriptions.find_one(
+        {"id": transcription_id},
+        {"_id": 0}
+    )
+
+    if not transcription:
+        raise HTTPException(status_code=404, detail="Transcription not found")
+
+    segments = transcription['segments']
+    updated_count = 0
+    for seg in segments:
+        if seg['speaker'] == update.old_speaker:
+            seg['speaker'] = update.new_speaker
+            updated_count += 1
+
+    await db.transcriptions.update_one(
+        {"id": transcription_id},
+        {"$set": {"segments": segments}}
+    )
+
+    logging.info(f"Bulk updated {updated_count} segments from '{update.old_speaker}' to '{update.new_speaker}'")
+
+    return {"message": f"Updated {updated_count} segments", "updated_count": updated_count}
+
+@api_router.get("/transcriptions/{transcription_id}/speakers")
+async def get_speakers(transcription_id: str, current_user: dict = Depends(get_current_user)):
+    """Get list of unique speakers in a transcription"""
+    transcription = await db.transcriptions.find_one(
+        {"id": transcription_id},
+        {"_id": 0}
+    )
+
+    if not transcription:
+        raise HTTPException(status_code=404, detail="Transcription not found")
+
+    speakers = {}
+    for seg in transcription['segments']:
+        speaker = seg['speaker']
+        if speaker not in speakers:
+            speakers[speaker] = 0
+        speakers[speaker] += 1
+
+    return {"speakers": [{"name": k, "count": v} for k, v in speakers.items()]}
+
 @api_router.put("/transcriptions/{transcription_id}")
 async def update_transcription(transcription_id: str, update: TranscriptionUpdate, current_user: dict = Depends(get_current_user)):
     transcription = await db.transcriptions.find_one(
