@@ -546,12 +546,25 @@ const AudioPlayer = ({ fileUrl, currentTime, duration: propDuration, onTimeUpdat
   );
 };
 
-// Transcription Segment Component
+// Transcription Segment Component - Clean Style
 const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onTextEdit }) => {
   const [editing, setEditing] = useState(false);
   const [editedText, setEditedText] = useState(segment.text);
   const [editingSpeaker, setEditingSpeaker] = useState(false);
   const [newSpeaker, setNewSpeaker] = useState(segment.speaker);
+
+  // Speaker colors
+  const speakerColors = {
+    'Speaker 1': 'text-cyan-600',
+    'Speaker 2': 'text-blue-600',
+    'Speaker 3': 'text-teal-600',
+    'Speaker 4': 'text-indigo-600',
+    'Speaker 5': 'text-purple-600',
+  };
+
+  const getSpeakerColor = (speaker) => {
+    return speakerColors[speaker] || 'text-cyan-600';
+  };
 
   const handleSave = () => {
     onTextEdit(segment.id, editedText);
@@ -565,59 +578,63 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onText
 
   return (
     <div 
-      className={`p-4 rounded-lg transition-colors cursor-pointer ${isActive ? 'bg-indigo-500/20 border-l-4 border-indigo-500' : 'hover:bg-slate-700/50'}`}
-      onClick={() => !editing && onClick(segment.start)}
+      className={`py-4 border-b border-gray-100 ${isActive ? 'bg-yellow-50' : ''}`}
       data-testid={`segment-${segment.id}`}
     >
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center space-x-2">
-          {editingSpeaker ? (
-            <div className="flex items-center space-x-2">
-              <Input 
-                value={newSpeaker}
-                onChange={(e) => setNewSpeaker(e.target.value)}
-                className="w-32 h-7 text-sm bg-slate-700 border-slate-600"
-                onClick={(e) => e.stopPropagation()}
-              />
-              <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); handleSpeakerSave(); }}>
-                <Save className="w-3 h-3" />
-              </Button>
-              <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setEditingSpeaker(false); }}>
-                <X className="w-3 h-3" />
-              </Button>
-            </div>
-          ) : (
-            <Badge 
-              variant="secondary" 
-              className="bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 cursor-pointer"
-              onClick={(e) => { e.stopPropagation(); setEditingSpeaker(true); }}
-            >
-              {segment.speaker}
-            </Badge>
-          )}
-          <span className="text-xs text-slate-500">{formatDuration(segment.start)}</span>
-        </div>
-        <Button 
-          size="sm" 
-          variant="ghost" 
-          className="text-slate-400 hover:text-white"
+      {/* Speaker and timestamp row */}
+      <div className="flex items-center space-x-2 mb-2">
+        {editingSpeaker ? (
+          <div className="flex items-center space-x-2">
+            <Input 
+              value={newSpeaker}
+              onChange={(e) => setNewSpeaker(e.target.value)}
+              className="w-32 h-7 text-sm"
+              onClick={(e) => e.stopPropagation()}
+            />
+            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); handleSpeakerSave(); }}>
+              <Save className="w-3 h-3" />
+            </Button>
+            <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setEditingSpeaker(false); }}>
+              <X className="w-3 h-3" />
+            </Button>
+          </div>
+        ) : (
+          <button
+            className={`font-medium ${getSpeakerColor(segment.speaker)} hover:underline`}
+            onClick={(e) => { e.stopPropagation(); setEditingSpeaker(true); }}
+          >
+            {segment.speaker}
+          </button>
+        )}
+        
+        <button 
+          className="flex items-center text-gray-400 hover:text-cyan-600 text-sm"
+          onClick={() => onClick(segment.start)}
+        >
+          <Play className="w-3 h-3 mr-1" />
+          {formatDuration(segment.start)}
+        </button>
+        
+        <button 
+          className="ml-auto text-gray-400 hover:text-gray-600"
           onClick={(e) => { e.stopPropagation(); setEditing(!editing); }}
           data-testid={`edit-segment-${segment.id}`}
         >
           <Edit3 className="w-4 h-4" />
-        </Button>
+        </button>
       </div>
       
+      {/* Text content */}
       {editing ? (
-        <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
+        <div className="space-y-2 ml-0" onClick={(e) => e.stopPropagation()}>
           <Textarea 
             value={editedText}
             onChange={(e) => setEditedText(e.target.value)}
-            className="bg-slate-700 border-slate-600 text-slate-200"
+            className="w-full"
             rows={3}
           />
           <div className="flex space-x-2">
-            <Button size="sm" onClick={handleSave} className="bg-indigo-600 hover:bg-indigo-500">
+            <Button size="sm" onClick={handleSave}>
               <Save className="w-3 h-3 mr-1" /> Save
             </Button>
             <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
@@ -626,7 +643,7 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onText
           </div>
         </div>
       ) : (
-        <p className="text-slate-300 text-sm leading-relaxed">{segment.text}</p>
+        <p className="text-gray-700 leading-relaxed">{segment.text}</p>
       )}
     </div>
   );
