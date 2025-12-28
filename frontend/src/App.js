@@ -846,8 +846,8 @@ const TranscriptionDetail = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-screen">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
+      <div className="flex items-center justify-center h-screen bg-white">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-cyan-500"></div>
       </div>
     );
   }
@@ -857,114 +857,87 @@ const TranscriptionDetail = () => {
   const activeSegment = getActiveSegment();
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-7xl">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <Button variant="ghost" className="text-slate-400 hover:text-white mb-2" onClick={() => navigate('/library')}>
-            ← Back to Library
-          </Button>
-          <h1 className="text-2xl font-bold text-white">{transcription.filename}</h1>
-          <div className="flex items-center space-x-4 mt-2 text-sm text-slate-400">
-            <span className="flex items-center">
-              <Clock className="w-4 h-4 mr-1" />
-              {formatDuration(transcription.duration)}
-            </span>
-            <span className="flex items-center">
-              <Calendar className="w-4 h-4 mr-1" />
-              {formatDate(transcription.created_at)}
-            </span>
-          </div>
-        </div>
-        
-        <div className="flex items-center space-x-2">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="border-slate-600 text-slate-300" data-testid="download-btn">
-                <Download className="w-4 h-4 mr-2" />
-                Download
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <div className="border-b border-gray-200 bg-white sticky top-0 z-10">
+        <div className="max-w-7xl mx-auto px-4 py-3">
+          <div className="flex items-center justify-between">
+            <div>
+              <button 
+                onClick={() => navigate('/library')}
+                className="text-cyan-600 hover:text-cyan-700 text-sm mb-1 flex items-center"
+              >
+                ← Dashboard
+              </button>
+              <h1 className="text-lg font-medium text-gray-900">{transcription.filename}</h1>
+            </div>
+            
+            <div className="flex items-center space-x-3">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button className="bg-yellow-400 hover:bg-yellow-500 text-gray-900" data-testid="download-btn">
+                    Download
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent>
+                  <DropdownMenuItem onClick={() => handleDownload('txt')}>
+                    <FileText className="w-4 h-4 mr-2" /> Text (.txt)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleDownload('docx')}>
+                    <FileText className="w-4 h-4 mr-2" /> Word (.docx)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => handleDownload('pdf')}>
+                    <FileText className="w-4 h-4 mr-2" /> PDF (.pdf)
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              
+              <Button variant="outline" onClick={handleDelete} data-testid="delete-btn">
+                <Trash2 className="w-4 h-4" />
               </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent className="bg-slate-800 border-slate-700">
-              <DropdownMenuItem onClick={() => handleDownload('txt')} className="text-slate-300">
-                <FileText className="w-4 h-4 mr-2" /> Text (.txt)
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleDownload('docx')} className="text-slate-300">
-                <FileText className="w-4 h-4 mr-2" /> Word (.docx)
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleDownload('pdf')} className="text-slate-300">
-                <FileText className="w-4 h-4 mr-2" /> PDF (.pdf)
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-          
-          <Button variant="destructive" onClick={handleDelete} data-testid="delete-btn">
-            <Trash2 className="w-4 h-4" />
-          </Button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Notes Column - Left Side */}
-        <div className="lg:col-span-3">
-          <Card className="bg-slate-800/50 border-slate-700 sticky top-20">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg text-white flex items-center">
-                <StickyNote className="w-5 h-5 mr-2 text-amber-400" />
-                Notes
-              </CardTitle>
-              <CardDescription className="text-slate-400 text-xs">
-                Add timestamped notes
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <NotesPanel 
-                transcriptionId={id}
-                currentTime={currentTime}
-                onSeekToTime={setCurrentTime}
-              />
-            </CardContent>
-          </Card>
+      {/* Main Content */}
+      <div className="flex">
+        {/* Left Sidebar - Audio Player & Notes */}
+        <div className="w-64 border-r border-gray-200 p-4 sticky top-16 h-[calc(100vh-64px)] overflow-y-auto">
+          {/* Audio Player */}
+          <AudioPlayer 
+            fileUrl={transcription.file_url}
+            duration={transcription.duration}
+            currentTime={currentTime}
+            onTimeUpdate={setCurrentTime}
+            onSeek={setCurrentTime}
+          />
+          
+          {/* Notes Section */}
+          <div className="mt-6 border-t border-gray-200 pt-4">
+            <h3 className="text-sm font-semibold text-gray-900 uppercase tracking-wide mb-3">Notes</h3>
+            <NotesPanel 
+              transcriptionId={id}
+              currentTime={currentTime}
+              onSeekToTime={setCurrentTime}
+            />
+          </div>
         </div>
 
-        {/* Main Content - Center/Right */}
-        <div className="lg:col-span-9 space-y-4">
-          {/* Audio Player */}
-          <Card className="bg-slate-800/50 border-slate-700">
-            <CardContent className="p-4">
-              <AudioPlayer 
-                fileUrl={transcription.file_url}
-                currentTime={currentTime}
-                onTimeUpdate={setCurrentTime}
-                onSeek={setCurrentTime}
+        {/* Right Content - Transcript */}
+        <div className="flex-1 p-6 max-w-4xl">
+          <div className="divide-y divide-gray-100">
+            {transcription.segments.map((segment) => (
+              <TranscriptSegment
+                key={segment.id}
+                segment={segment}
+                isActive={activeSegment?.id === segment.id}
+                onClick={setCurrentTime}
+                onSpeakerChange={handleSpeakerChange}
+                onTextEdit={handleTextEdit}
               />
-            </CardContent>
-          </Card>
-
-          {/* Transcript */}
-          <Card className="bg-slate-800/50 border-slate-700">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-lg text-white">Transcript</CardTitle>
-              <CardDescription className="text-slate-400">
-                Click on a segment to jump to that time
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <ScrollArea className="h-[500px] pr-4">
-                <div className="space-y-2">
-                  {transcription.segments.map((segment) => (
-                    <TranscriptSegment
-                      key={segment.id}
-                      segment={segment}
-                      isActive={activeSegment?.id === segment.id}
-                      onClick={setCurrentTime}
-                      onSpeakerChange={handleSpeakerChange}
-                      onTextEdit={handleTextEdit}
-                    />
-                  ))}
-                </div>
-              </ScrollArea>
-            </CardContent>
-          </Card>
+            ))}
+          </div>
         </div>
       </div>
     </div>
