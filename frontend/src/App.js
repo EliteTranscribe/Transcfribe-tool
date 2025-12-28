@@ -507,12 +507,7 @@ const AudioPlayer = React.forwardRef(({ fileUrl, currentTime, duration: propDura
         src={fullUrl}
         preload="auto"
         onTimeUpdate={handleTimeUpdate}
-        onLoadedMetadata={() => {
-          console.log('Audio loaded, duration:', audioRef.current?.duration);
-          setDuration(audioRef.current?.duration || propDuration || 0);
-        }}
-        onCanPlay={() => console.log('Audio can play')}
-        onError={(e) => console.log('Audio error:', e.target.error)}
+        onLoadedMetadata={() => setDuration(audioRef.current?.duration || propDuration || 0)}
         onEnded={() => setIsPlaying(false)}
       />
       
