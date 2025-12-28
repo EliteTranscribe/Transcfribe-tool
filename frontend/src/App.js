@@ -649,7 +649,7 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onText
   );
 };
 
-// Notes Panel Component
+// Notes Panel Component - Clean Style
 const NotesPanel = ({ transcriptionId, currentTime, onSeekToTime }) => {
   const [notes, setNotes] = useState([]);
   const [newNote, setNewNote] = useState('');
@@ -699,49 +699,48 @@ const NotesPanel = ({ transcriptionId, currentTime, onSeekToTime }) => {
 
   return (
     <div className="space-y-4">
-      <div className="space-y-2">
-        <Textarea 
-          value={newNote}
-          onChange={(e) => setNewNote(e.target.value)}
-          placeholder="Add a note at current time..."
-          className="bg-slate-700 border-slate-600 text-slate-200 resize-none"
-          rows={3}
-          data-testid="note-input"
-        />
-        <Button onClick={addNote} className="w-full bg-indigo-600 hover:bg-indigo-500" data-testid="add-note-btn">
-          <Plus className="w-4 h-4 mr-2" /> Add Note
-        </Button>
-      </div>
+      <Textarea 
+        value={newNote}
+        onChange={(e) => setNewNote(e.target.value)}
+        placeholder="Write your notes here"
+        className="w-full border-gray-200 resize-none text-gray-700"
+        rows={4}
+        data-testid="note-input"
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && e.ctrlKey) {
+            addNote();
+          }
+        }}
+      />
+      <Button onClick={addNote} variant="outline" className="w-full" data-testid="add-note-btn">
+        <Plus className="w-4 h-4 mr-2" /> Add Note at {formatDuration(currentTime)}
+      </Button>
       
-      <ScrollArea className="h-[400px]">
-        <div className="space-y-2 pr-2">
-          {notes.length === 0 ? (
-            <p className="text-sm text-slate-500 text-center py-4">No notes yet. Add your first note above.</p>
-          ) : (
-            notes.map((note) => (
-              <div key={note.id} className="bg-slate-700/50 rounded-lg p-3 group">
-                <div className="flex items-center justify-between mb-1">
-                  <button 
-                    className="text-xs text-indigo-400 hover:text-indigo-300 font-medium"
-                    onClick={() => onSeekToTime(note.timestamp)}
-                  >
-                    ⏱ {formatDuration(note.timestamp)}
-                  </button>
-                  <Button 
-                    size="sm" 
-                    variant="ghost" 
-                    className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300 h-6 w-6 p-0"
-                    onClick={() => deleteNote(note.id)}
-                  >
-                    <Trash2 className="w-3 h-3" />
-                  </Button>
-                </div>
-                <p className="text-sm text-slate-300">{note.content}</p>
+      {notes.length > 0 && (
+        <div className="space-y-2 mt-4 border-t pt-4">
+          {notes.map((note) => (
+            <div key={note.id} className="p-3 bg-gray-50 rounded group">
+              <div className="flex items-center justify-between mb-1">
+                <button 
+                  className="text-xs text-cyan-600 hover:text-cyan-700 font-medium"
+                  onClick={() => onSeekToTime(note.timestamp)}
+                >
+                  ⏱ {formatDuration(note.timestamp)}
+                </button>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-500 h-6 w-6 p-0"
+                  onClick={() => deleteNote(note.id)}
+                >
+                  <Trash2 className="w-3 h-3" />
+                </Button>
               </div>
-            ))
-          )}
+              <p className="text-sm text-gray-700">{note.content}</p>
+            </div>
+          ))}
         </div>
-      </ScrollArea>
+      )}
     </div>
   );
 };
