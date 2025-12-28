@@ -850,25 +850,18 @@ const TranscriptionDetail = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <div className="lg:col-span-1">
-          <Card className="bg-slate-800/50 border-slate-700">
-            <CardContent className="p-4">
-              <AudioPlayer 
-                fileUrl={transcription.file_url}
-                currentTime={currentTime}
-                onTimeUpdate={setCurrentTime}
-                onSeek={setCurrentTime}
-              />
-            </CardContent>
-          </Card>
-          
-          <Card className="bg-slate-800/50 border-slate-700 mt-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Notes Column - Left Side */}
+        <div className="lg:col-span-3">
+          <Card className="bg-slate-800/50 border-slate-700 sticky top-20">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg text-white flex items-center">
                 <StickyNote className="w-5 h-5 mr-2 text-amber-400" />
                 Notes
               </CardTitle>
+              <CardDescription className="text-slate-400 text-xs">
+                Add timestamped notes
+              </CardDescription>
             </CardHeader>
             <CardContent>
               <NotesPanel 
@@ -880,7 +873,21 @@ const TranscriptionDetail = () => {
           </Card>
         </div>
 
-        <div className="lg:col-span-2">
+        {/* Main Content - Center/Right */}
+        <div className="lg:col-span-9 space-y-4">
+          {/* Audio Player */}
+          <Card className="bg-slate-800/50 border-slate-700">
+            <CardContent className="p-4">
+              <AudioPlayer 
+                fileUrl={transcription.file_url}
+                currentTime={currentTime}
+                onTimeUpdate={setCurrentTime}
+                onSeek={setCurrentTime}
+              />
+            </CardContent>
+          </Card>
+
+          {/* Transcript */}
           <Card className="bg-slate-800/50 border-slate-700">
             <CardHeader className="pb-2">
               <CardTitle className="text-lg text-white">Transcript</CardTitle>
@@ -889,7 +896,7 @@ const TranscriptionDetail = () => {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <ScrollArea className="h-[600px] pr-4">
+              <ScrollArea className="h-[500px] pr-4">
                 <div className="space-y-2">
                   {transcription.segments.map((segment) => (
                     <TranscriptSegment
