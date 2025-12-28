@@ -415,12 +415,13 @@ const UploadSection = ({ onUploadSuccess }) => {
   );
 };
 
-// Audio Player Component
-const AudioPlayer = ({ fileUrl, currentTime, onTimeUpdate, onSeek }) => {
+// Audio Player Component - Left Sidebar Style
+const AudioPlayer = ({ fileUrl, currentTime, duration: propDuration, onTimeUpdate, onSeek }) => {
   const audioRef = useRef(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [duration, setDuration] = useState(0);
+  const [duration, setDuration] = useState(propDuration || 0);
   const [isMuted, setIsMuted] = useState(false);
+  const [playbackRate, setPlaybackRate] = useState(1);
 
   const togglePlay = () => {
     if (audioRef.current) {
@@ -463,51 +464,83 @@ const AudioPlayer = ({ fileUrl, currentTime, onTimeUpdate, onSeek }) => {
     }
   };
 
+  const cycleSpeed = () => {
+    const speeds = [0.5, 0.75, 1, 1.25, 1.5, 2];
+    const currentIndex = speeds.indexOf(playbackRate);
+    const nextIndex = (currentIndex + 1) % speeds.length;
+    const newSpeed = speeds[nextIndex];
+    setPlaybackRate(newSpeed);
+    if (audioRef.current) {
+      audioRef.current.playbackRate = newSpeed;
+    }
+  };
+
   const fullUrl = fileUrl?.startsWith('http') ? fileUrl : `${BACKEND_URL}${fileUrl}`;
 
   return (
-    <div className="bg-slate-800 rounded-lg p-4 space-y-4">
+    <div className="space-y-4">
       <audio
         ref={audioRef}
         src={fullUrl}
         onTimeUpdate={handleTimeUpdate}
-        onLoadedMetadata={() => setDuration(audioRef.current?.duration || 0)}
+        onLoadedMetadata={() => setDuration(audioRef.current?.duration || propDuration || 0)}
         onEnded={() => setIsPlaying(false)}
       />
       
+      {/* Progress bar */}
       <div 
-        className="h-2 bg-slate-700 rounded-full cursor-pointer"
+        className="h-1 bg-gray-200 rounded-full cursor-pointer relative"
         onClick={handleSeek}
         data-testid="audio-progress-bar"
       >
         <div 
-          className="h-full bg-indigo-500 rounded-full transition-all"
+          className="h-full bg-cyan-500 rounded-full transition-all"
           style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
         />
       </div>
       
-      <div className="flex justify-between text-sm text-slate-400">
-        <span>{formatDuration(currentTime)}</span>
+      {/* Time display */}
+      <div className="flex justify-between text-sm text-gray-500">
+        <span className="text-cyan-600">{formatDuration(currentTime)}</span>
         <span>{formatDuration(duration)}</span>
       </div>
       
-      <div className="flex items-center justify-center space-x-4">
-        <Button variant="ghost" size="sm" onClick={() => skip(-10)} className="text-slate-400 hover:text-white" data-testid="skip-back-btn">
-          <SkipBack className="w-5 h-5" />
-        </Button>
-        <Button 
-          onClick={togglePlay} 
-          className="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500"
+      {/* Controls */}
+      <div className="flex items-center justify-between border-t border-gray-100 pt-4">
+        <button 
+          onClick={togglePlay}
+          className="flex flex-col items-center text-gray-600 hover:text-gray-900"
           data-testid="play-pause-btn"
         >
-          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => skip(10)} className="text-slate-400 hover:text-white" data-testid="skip-forward-btn">
-          <SkipForward className="w-5 h-5" />
-        </Button>
-        <Button variant="ghost" size="sm" onClick={toggleMute} className="text-slate-400 hover:text-white" data-testid="mute-btn">
+          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+          <span className="text-xs mt-1">Play</span>
+        </button>
+        
+        <button 
+          onClick={() => skip(-5)} 
+          className="flex flex-col items-center text-gray-600 hover:text-gray-900"
+          data-testid="skip-back-btn"
+        >
+          <SkipBack className="w-5 h-5" />
+          <span className="text-xs mt-1">Back 5s</span>
+        </button>
+        
+        <button 
+          onClick={cycleSpeed}
+          className="flex flex-col items-center text-gray-600 hover:text-gray-900"
+        >
+          <span className="text-sm font-medium">{playbackRate}x</span>
+          <span className="text-xs mt-1">Speed</span>
+        </button>
+        
+        <button 
+          onClick={toggleMute} 
+          className="flex flex-col items-center text-gray-600 hover:text-gray-900"
+          data-testid="mute-btn"
+        >
           {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
-        </Button>
+          <span className="text-xs mt-1">Volume</span>
+        </button>
       </div>
     </div>
   );
