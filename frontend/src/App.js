@@ -552,13 +552,50 @@ const AudioPlayer = ({ fileUrl, currentTime, duration: propDuration, onTimeUpdat
   );
 };
 
-// Transcription Segment Component - Clean Style
-const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulkSpeakerChange, onTextEdit }) => {
+// Annotation Toolbar Component
+const AnnotationToolbar = ({ position, onHighlight, onStrikethrough, onClose }) => {
+  if (!position) return null;
+  
+  return (
+    <div 
+      className="fixed z-50 bg-white shadow-lg border rounded-lg p-1 flex items-center space-x-1"
+      style={{ top: position.y - 45, left: position.x }}
+    >
+      <button
+        onClick={onHighlight}
+        className="p-2 hover:bg-yellow-100 rounded transition-colors"
+        title="Highlight"
+      >
+        <Highlighter className="w-4 h-4 text-yellow-600" />
+      </button>
+      <button
+        onClick={onStrikethrough}
+        className="p-2 hover:bg-red-100 rounded transition-colors"
+        title="Strikethrough"
+      >
+        <Strikethrough className="w-4 h-4 text-red-600" />
+      </button>
+      <button
+        onClick={onClose}
+        className="p-2 hover:bg-gray-100 rounded transition-colors"
+        title="Cancel"
+      >
+        <X className="w-4 h-4 text-gray-600" />
+      </button>
+    </div>
+  );
+};
+
+// Transcription Segment Component - Clean Style with Annotations
+const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulkSpeakerChange, onTextEdit, annotations = [], onAddAnnotation, onDeleteAnnotation }) => {
   const [editing, setEditing] = useState(false);
   const [editedText, setEditedText] = useState(segment.text);
   const [speakerDialogOpen, setSpeakerDialogOpen] = useState(false);
   const [newSpeaker, setNewSpeaker] = useState(segment.speaker);
   const [changeAll, setChangeAll] = useState(true);
+  const [selection, setSelection] = useState(null);
+  const [toolbarPosition, setToolbarPosition] = useState(null);
+  const textRef = useRef(null);
 
   // Speaker colors - map by name for consistency
   const getSpeakerColor = (speaker) => {
@@ -600,11 +637,147 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulk
     setSpeakerDialogOpen(true);
   };
 
+  // Handle text selection
+  const handleMouseUp = (e) => {
+    if (editing) return;
+    
+    const windowSelection = window.getSelection();
+    const selectedText = windowSelection.toString().trim();
+    
+    if (selectedText && textRef.current?.contains(windowSelection.anchorNode)) {
+      const range = windowSelection.getRangeAt(0);
+      const textContent = textRef.current.textContent;
+      
+      // Calculate offsets relative to the segment text
+      const preSelectionRange = range.cloneRange();
+      preSelectionRange.selectNodeContents(textRef.current);
+      preSelectionRange.setEnd(range.startContainer, range.startOffset);
+      const startOffset = preSelectionRange.toString().length;
+      const endOffset = startOffset + selectedText.length;
+      
+      // Get position for toolbar
+      const rect = range.getBoundingClientRect();
+      
+      setSelection({
+        text: selectedText,
+        startOffset,
+        endOffset
+      });
+      setToolbarPosition({
+        x: rect.left + rect.width / 2 - 60,
+        y: rect.top + window.scrollY
+      });
+    }
+  };
+
+  const handleHighlight = () => {
+    if (selection && onAddAnnotation) {
+      onAddAnnotation({
+        segment_id: segment.id,
+        text: selection.text,
+        start_offset: selection.startOffset,
+        end_offset: selection.endOffset,
+        annotation_type: 'highlight',
+        color: '#fef08a'
+      });
+    }
+    clearSelection();
+  };
+
+  const handleStrikethrough = () => {
+    if (selection && onAddAnnotation) {
+      onAddAnnotation({
+        segment_id: segment.id,
+        text: selection.text,
+        start_offset: selection.startOffset,
+        end_offset: selection.endOffset,
+        annotation_type: 'strikethrough',
+        color: '#fee2e2'
+      });
+    }
+    clearSelection();
+  };
+
+  const clearSelection = () => {
+    window.getSelection().removeAllRanges();
+    setSelection(null);
+    setToolbarPosition(null);
+  };
+
+  // Render text with annotations
+  const renderAnnotatedText = () => {
+    const text = segment.text;
+    const segmentAnnotations = annotations.filter(a => a.segment_id === segment.id);
+    
+    if (segmentAnnotations.length === 0) {
+      return <span>{text}</span>;
+    }
+
+    // Sort annotations by start offset
+    const sorted = [...segmentAnnotations].sort((a, b) => a.start_offset - b.start_offset);
+    
+    const parts = [];
+    let lastEnd = 0;
+
+    sorted.forEach((ann, idx) => {
+      // Add text before annotation
+      if (ann.start_offset > lastEnd) {
+        parts.push(
+          <span key={`text-${idx}`}>{text.slice(lastEnd, ann.start_offset)}</span>
+        );
+      }
+
+      // Add annotated text
+      const annotatedText = text.slice(ann.start_offset, ann.end_offset);
+      if (ann.annotation_type === 'highlight') {
+        parts.push(
+          <span 
+            key={`ann-${idx}`} 
+            className="bg-yellow-200 px-0.5 rounded cursor-pointer hover:bg-yellow-300 group relative"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onDeleteAnnotation && window.confirm('Remove this highlight?')) {
+                onDeleteAnnotation(ann.id);
+              }
+            }}
+          >
+            {annotatedText}
+          </span>
+        );
+      } else if (ann.annotation_type === 'strikethrough') {
+        parts.push(
+          <span 
+            key={`ann-${idx}`} 
+            className="line-through text-gray-400 bg-red-50 px-0.5 rounded cursor-pointer hover:bg-red-100"
+            onClick={(e) => {
+              e.stopPropagation();
+              if (onDeleteAnnotation && window.confirm('Remove this strikethrough?')) {
+                onDeleteAnnotation(ann.id);
+              }
+            }}
+          >
+            {annotatedText}
+          </span>
+        );
+      }
+
+      lastEnd = ann.end_offset;
+    });
+
+    // Add remaining text
+    if (lastEnd < text.length) {
+      parts.push(<span key="text-end">{text.slice(lastEnd)}</span>);
+    }
+
+    return <>{parts}</>;
+  };
+
   return (
     <>
       <div 
-        className={`py-4 border-b border-gray-100 ${isActive ? 'bg-yellow-50' : ''}`}
+        className={`py-4 border-b border-gray-100 ${isActive ? 'bg-yellow-50' : ''} cursor-pointer hover:bg-gray-50`}
         data-testid={`segment-${segment.id}`}
+        onClick={() => onClick(segment.start)}
       >
         {/* Speaker and timestamp row */}
         <div className="flex items-center space-x-2 mb-2">
@@ -618,7 +791,7 @@ const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onBulk
           
           <button 
             className="flex items-center text-gray-400 hover:text-cyan-600 text-sm"
-            onClick={() => onClick(segment.start)}
+            onClick={(e) => { e.stopPropagation(); onClick(segment.start); }}
           >
             <Play className="w-3 h-3 mr-1" />
             {formatDuration(segment.start)}
