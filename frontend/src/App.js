@@ -1228,6 +1228,7 @@ const TranscriptionDetail = () => {
         <div className="w-64 border-r border-gray-200 p-4 sticky top-16 h-[calc(100vh-64px)] overflow-y-auto">
           {/* Audio Player */}
           <AudioPlayer 
+            ref={audioPlayerRef}
             fileUrl={transcription.file_url}
             duration={transcription.duration}
             currentTime={currentTime}
@@ -1241,7 +1242,7 @@ const TranscriptionDetail = () => {
             <NotesPanel 
               transcriptionId={id}
               currentTime={currentTime}
-              onSeekToTime={setCurrentTime}
+              onSeekToTime={handleSeekAndPlay}
             />
           </div>
         </div>
@@ -1254,7 +1255,7 @@ const TranscriptionDetail = () => {
                 key={segment.id}
                 segment={segment}
                 isActive={activeSegment?.id === segment.id}
-                onClick={setCurrentTime}
+                onClick={handleSeekAndPlay}
                 onSpeakerChange={handleSpeakerChange}
                 onBulkSpeakerChange={handleBulkSpeakerChange}
                 onTextEdit={handleTextEdit}
