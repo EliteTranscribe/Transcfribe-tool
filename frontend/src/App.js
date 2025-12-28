@@ -1,52 +1,1089 @@
-import { useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Toaster, toast } from "sonner";
+import {
+  Upload,
+  FileAudio,
+  Clock,
+  Calendar,
+  Download,
+  Trash2,
+  Play,
+  Pause,
+  SkipBack,
+  SkipForward,
+  Volume2,
+  VolumeX,
+  User,
+  LogOut,
+  FileText,
+  StickyNote,
+  Highlighter,
+  ChevronDown,
+  Edit3,
+  Save,
+  X,
+  Plus,
+  Mic,
+  Settings,
+  Home,
+  List
+} from "lucide-react";
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
 
-const Home = () => {
-  const helloWorldApi = async () => {
+// Auth context
+const useAuth = () => {
+  const [user, setUser] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [sessionToken, setSessionToken] = useState(localStorage.getItem('session_token'));
+
+  const checkAuth = useCallback(async () => {
+    const token = localStorage.getItem('session_token');
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+
     try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
+      const response = await axios.get(`${API}/auth/me`, {
+        headers: { Authorization: `Bearer ${token}` },
+        withCredentials: true
+      });
+      setUser(response.data);
+    } catch (error) {
+      localStorage.removeItem('session_token');
+      setSessionToken(null);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const login = async (sessionId) => {
+    try {
+      const response = await axios.post(`${API}/auth/session`, 
+        { session_id: sessionId },
+        { withCredentials: true }
+      );
+      const { user, session_token } = response.data;
+      localStorage.setItem('session_token', session_token);
+      setSessionToken(session_token);
+      setUser(user);
+      return true;
+    } catch (error) {
+      console.error('Login failed:', error);
+      return false;
+    }
+  };
+
+  const logout = async () => {
+    try {
+      await axios.post(`${API}/auth/logout`, {}, {
+        headers: { Authorization: `Bearer ${sessionToken}` },
+        withCredentials: true
+      });
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      localStorage.removeItem('session_token');
+      setSessionToken(null);
+      setUser(null);
     }
   };
 
   useEffect(() => {
-    helloWorldApi();
+    checkAuth();
+  }, [checkAuth]);
+
+  // Handle OAuth callback
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const sessionId = urlParams.get('session_id');
+    if (sessionId) {
+      login(sessionId).then(() => {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      });
+    }
   }, []);
 
+  return { user, loading, login, logout, sessionToken };
+};
+
+// API helper with auth
+const apiClient = axios.create({
+  baseURL: API,
+  withCredentials: true
+});
+
+apiClient.interceptors.request.use((config) => {
+  const token = localStorage.getItem('session_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Format duration helper
+const formatDuration = (seconds) => {
+  if (!seconds || seconds === 0) return "0:00";
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+};
+
+// Format date helper
+const formatDate = (dateStr) => {
+  const date = new Date(dateStr);
+  return date.toLocaleDateString('en-US', { 
+    year: 'numeric', 
+    month: 'short', 
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+};
+
+// Login Page Component
+const LoginPage = ({ onLogin }) => {
+  const authUrl = `https://demobackend.emergentagent.com/auth/v1/env/oauth/google?redirect_url=${encodeURIComponent(window.location.origin)}`;
+  
   return (
-    <div>
-      <header className="App-header">
-        <a
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 flex items-center justify-center p-4">
+      <Card className="w-full max-w-md bg-slate-800/50 border-slate-700 backdrop-blur-sm">
+        <CardHeader className="text-center space-y-4">
+          <div className="mx-auto w-16 h-16 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-2xl flex items-center justify-center">
+            <Mic className="w-8 h-8 text-white" />
+          </div>
+          <CardTitle className="text-2xl font-bold text-white">TranscribeTool</CardTitle>
+          <CardDescription className="text-slate-400">
+            Powerful audio transcription with speaker diarization
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <a href={authUrl}>
+            <Button className="w-full bg-white hover:bg-gray-100 text-gray-900" size="lg" data-testid="google-login-btn">
+              <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
+                <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+                <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+                <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+                <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+              </svg>
+              Continue with Google
+            </Button>
+          </a>
+          <div className="text-center text-xs text-slate-500">
+            By continuing, you agree to our Terms of Service and Privacy Policy
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 };
 
-function App() {
+// Header Component
+const Header = ({ user, onLogout }) => {
+  const navigate = useNavigate();
+  
   return (
-    <div className="App">
+    <header className="sticky top-0 z-50 bg-slate-900/95 backdrop-blur-sm border-b border-slate-700">
+      <div className="container mx-auto px-4 py-3 flex items-center justify-between">
+        <div className="flex items-center space-x-4 cursor-pointer" onClick={() => navigate('/')}>
+          <div className="w-10 h-10 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center">
+            <Mic className="w-5 h-5 text-white" />
+          </div>
+          <span className="text-xl font-bold text-white">TranscribeTool</span>
+        </div>
+        
+        <div className="flex items-center space-x-4">
+          <Button variant="ghost" className="text-slate-300 hover:text-white" onClick={() => navigate('/')} data-testid="home-btn">
+            <Home className="w-4 h-4 mr-2" />
+            Home
+          </Button>
+          <Button variant="ghost" className="text-slate-300 hover:text-white" onClick={() => navigate('/library')} data-testid="library-btn">
+            <List className="w-4 h-4 mr-2" />
+            Library
+          </Button>
+          
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" className="flex items-center space-x-2" data-testid="user-menu-btn">
+                {user?.picture ? (
+                  <img src={user.picture} alt={user.name} className="w-8 h-8 rounded-full" />
+                ) : (
+                  <div className="w-8 h-8 bg-indigo-600 rounded-full flex items-center justify-center">
+                    <User className="w-4 h-4 text-white" />
+                  </div>
+                )}
+                <span className="text-slate-300 hidden sm:inline">{user?.name}</span>
+                <ChevronDown className="w-4 h-4 text-slate-400" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="bg-slate-800 border-slate-700">
+              <DropdownMenuItem className="text-slate-300">
+                <User className="w-4 h-4 mr-2" />
+                {user?.email}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={onLogout} className="text-red-400 hover:text-red-300" data-testid="logout-btn">
+                <LogOut className="w-4 h-4 mr-2" />
+                Sign Out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
+    </header>
+  );
+};
+
+// Upload Component
+const UploadSection = ({ onUploadSuccess }) => {
+  const [uploading, setUploading] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [dragActive, setDragActive] = useState(false);
+  const inputRef = useRef(null);
+
+  const handleFile = async (file) => {
+    if (!file) return;
+    
+    const allowedTypes = ['audio/mpeg', 'audio/mp3', 'audio/wav', 'audio/m4a', 'audio/aac', 'audio/ogg', 'audio/flac', 'video/mp4', 'audio/aiff', 'audio/x-m4a'];
+    const allowedExtensions = ['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.mp4', '.aiff', '.aif'];
+    
+    const fileExt = '.' + file.name.split('.').pop().toLowerCase();
+    if (!allowedExtensions.includes(fileExt)) {
+      toast.error(`File type not supported. Allowed: ${allowedExtensions.join(', ')}`);
+      return;
+    }
+
+    setUploading(true);
+    setProgress(10);
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      setProgress(30);
+      const response = await apiClient.post('/transcriptions/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        onUploadProgress: (progressEvent) => {
+          const percentCompleted = Math.round((progressEvent.loaded * 50) / progressEvent.total) + 30;
+          setProgress(Math.min(percentCompleted, 80));
+        }
+      });
+      
+      setProgress(100);
+      toast.success('Transcription completed!');
+      onUploadSuccess(response.data.transcription_id);
+    } catch (error) {
+      console.error('Upload failed:', error);
+      toast.error(error.response?.data?.detail || 'Upload failed. Please try again.');
+    } finally {
+      setUploading(false);
+      setProgress(0);
+    }
+  };
+
+  const handleDrag = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (e.type === "dragenter" || e.type === "dragover") {
+      setDragActive(true);
+    } else if (e.type === "dragleave") {
+      setDragActive(false);
+    }
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  };
+
+  return (
+    <Card className={`bg-slate-800/50 border-2 border-dashed transition-colors ${dragActive ? 'border-indigo-500 bg-indigo-500/10' : 'border-slate-600 hover:border-indigo-400'}`}>
+      <CardContent className="p-8">
+        <div
+          className="flex flex-col items-center justify-center space-y-4 cursor-pointer"
+          onDragEnter={handleDrag}
+          onDragLeave={handleDrag}
+          onDragOver={handleDrag}
+          onDrop={handleDrop}
+          onClick={() => !uploading && inputRef.current?.click()}
+          data-testid="upload-area"
+        >
+          <input
+            ref={inputRef}
+            type="file"
+            className="hidden"
+            accept=".mp3,.wav,.m4a,.aac,.ogg,.flac,.mp4,.aiff,.aif"
+            onChange={(e) => handleFile(e.target.files?.[0])}
+            disabled={uploading}
+          />
+          
+          {uploading ? (
+            <>
+              <div className="w-16 h-16 bg-indigo-500/20 rounded-full flex items-center justify-center animate-pulse">
+                <Upload className="w-8 h-8 text-indigo-400" />
+              </div>
+              <div className="w-full max-w-xs">
+                <Progress value={progress} className="h-2" />
+                <p className="text-sm text-slate-400 text-center mt-2">
+                  {progress < 80 ? 'Uploading...' : 'Transcribing with AI...'}
+                </p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="w-16 h-16 bg-indigo-500/20 rounded-full flex items-center justify-center">
+                <Upload className="w-8 h-8 text-indigo-400" />
+              </div>
+              <div className="text-center">
+                <p className="text-lg font-medium text-white">Drop your audio file here</p>
+                <p className="text-sm text-slate-400 mt-1">or click to browse</p>
+                <p className="text-xs text-slate-500 mt-2">MP3, WAV, M4A, FLAC, OGG, MP4, AIFF</p>
+              </div>
+            </>
+          )}
+        </div>
+      </CardContent>
+    </Card>
+  );
+};
+
+// Audio Player Component
+const AudioPlayer = ({ fileUrl, currentTime, onTimeUpdate, onSeek }) => {
+  const audioRef = useRef(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.currentTime = currentTime;
+    }
+  }, []);
+
+  const togglePlay = () => {
+    if (audioRef.current) {
+      if (isPlaying) {
+        audioRef.current.pause();
+      } else {
+        audioRef.current.play();
+      }
+      setIsPlaying(!isPlaying);
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (audioRef.current) {
+      onTimeUpdate(audioRef.current.currentTime);
+    }
+  };
+
+  const handleSeek = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const percentage = x / rect.width;
+    const newTime = percentage * duration;
+    if (audioRef.current) {
+      audioRef.current.currentTime = newTime;
+      onSeek(newTime);
+    }
+  };
+
+  const skip = (seconds) => {
+    if (audioRef.current) {
+      audioRef.current.currentTime = Math.max(0, Math.min(duration, audioRef.current.currentTime + seconds));
+    }
+  };
+
+  const toggleMute = () => {
+    if (audioRef.current) {
+      audioRef.current.muted = !isMuted;
+      setIsMuted(!isMuted);
+    }
+  };
+
+  const fullUrl = fileUrl?.startsWith('http') ? fileUrl : `${BACKEND_URL}${fileUrl}`;
+
+  return (
+    <div className="bg-slate-800 rounded-lg p-4 space-y-4">
+      <audio
+        ref={audioRef}
+        src={fullUrl}
+        onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={() => setDuration(audioRef.current?.duration || 0)}
+        onEnded={() => setIsPlaying(false)}
+      />
+      
+      {/* Progress bar */}
+      <div 
+        className="h-2 bg-slate-700 rounded-full cursor-pointer"
+        onClick={handleSeek}
+        data-testid="audio-progress-bar"
+      >
+        <div 
+          className="h-full bg-indigo-500 rounded-full transition-all"
+          style={{ width: `${duration ? (currentTime / duration) * 100 : 0}%` }}
+        />
+      </div>
+      
+      {/* Time display */}
+      <div className="flex justify-between text-sm text-slate-400">
+        <span>{formatDuration(currentTime)}</span>
+        <span>{formatDuration(duration)}</span>
+      </div>
+      
+      {/* Controls */}
+      <div className="flex items-center justify-center space-x-4">
+        <Button variant="ghost" size="sm" onClick={() => skip(-10)} className="text-slate-400 hover:text-white" data-testid="skip-back-btn">
+          <SkipBack className="w-5 h-5" />
+        </Button>
+        <Button 
+          onClick={togglePlay} 
+          className="w-12 h-12 rounded-full bg-indigo-600 hover:bg-indigo-500"
+          data-testid="play-pause-btn"
+        >
+          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5 ml-0.5" />}
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => skip(10)} className="text-slate-400 hover:text-white" data-testid="skip-forward-btn">
+          <SkipForward className="w-5 h-5" />
+        </Button>
+        <Button variant="ghost" size="sm" onClick={toggleMute} className="text-slate-400 hover:text-white" data-testid="mute-btn">
+          {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+// Transcription Segment Component
+const TranscriptSegment = ({ segment, isActive, onClick, onSpeakerChange, onTextEdit }) => {
+  const [editing, setEditing] = useState(false);
+  const [editedText, setEditedText] = useState(segment.text);
+  const [editingSpeaker, setEditingSpeaker] = useState(false);
+  const [newSpeaker, setNewSpeaker] = useState(segment.speaker);
+
+  const handleSave = () => {
+    onTextEdit(segment.id, editedText);
+    setEditing(false);
+  };
+
+  const handleSpeakerSave = () => {
+    onSpeakerChange(segment.id, newSpeaker);
+    setEditingSpeaker(false);
+  };
+
+  return (
+    <div 
+      className={`p-4 rounded-lg transition-colors cursor-pointer ${isActive ? 'bg-indigo-500/20 border-l-4 border-indigo-500' : 'hover:bg-slate-700/50'}`}
+      onClick={() => !editing && onClick(segment.start)}
+      data-testid={`segment-${segment.id}`}
+    >
+      <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center space-x-2">
+          {editingSpeaker ? (
+            <div className="flex items-center space-x-2">
+              <Input 
+                value={newSpeaker}
+                onChange={(e) => setNewSpeaker(e.target.value)}
+                className="w-32 h-7 text-sm bg-slate-700 border-slate-600"
+                onClick={(e) => e.stopPropagation()}
+              />
+              <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); handleSpeakerSave(); }}>
+                <Save className="w-3 h-3" />
+              </Button>
+              <Button size="sm" variant="ghost" onClick={(e) => { e.stopPropagation(); setEditingSpeaker(false); }}>
+                <X className="w-3 h-3" />
+              </Button>
+            </div>
+          ) : (
+            <Badge 
+              variant="secondary" 
+              className="bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 cursor-pointer"
+              onClick={(e) => { e.stopPropagation(); setEditingSpeaker(true); }}
+            >
+              {segment.speaker}
+            </Badge>
+          )}
+          <span className="text-xs text-slate-500">{formatDuration(segment.start)}</span>
+        </div>
+        <Button 
+          size="sm" 
+          variant="ghost" 
+          className="text-slate-400 hover:text-white"
+          onClick={(e) => { e.stopPropagation(); setEditing(!editing); }}
+          data-testid={`edit-segment-${segment.id}`}
+        >
+          <Edit3 className="w-4 h-4" />
+        </Button>
+      </div>
+      
+      {editing ? (
+        <div className="space-y-2" onClick={(e) => e.stopPropagation()}>
+          <Textarea 
+            value={editedText}
+            onChange={(e) => setEditedText(e.target.value)}
+            className="bg-slate-700 border-slate-600 text-slate-200"
+            rows={3}
+          />
+          <div className="flex space-x-2">
+            <Button size="sm" onClick={handleSave} className="bg-indigo-600 hover:bg-indigo-500">
+              <Save className="w-3 h-3 mr-1" /> Save
+            </Button>
+            <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
+              Cancel
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <p className="text-slate-300 text-sm leading-relaxed">{segment.text}</p>
+      )}
+    </div>
+  );
+};
+
+// Notes Panel Component
+const NotesPanel = ({ transcriptionId, currentTime, onSeekToTime }) => {
+  const [notes, setNotes] = useState([]);
+  const [newNote, setNewNote] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchNotes();
+  }, [transcriptionId]);
+
+  const fetchNotes = async () => {
+    try {
+      const response = await apiClient.get(`/notes/${transcriptionId}`);
+      setNotes(response.data);
+    } catch (error) {
+      console.error('Failed to fetch notes:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const addNote = async () => {
+    if (!newNote.trim()) return;
+    
+    try {
+      const response = await apiClient.post('/notes', {
+        transcription_id: transcriptionId,
+        content: newNote,
+        timestamp: currentTime
+      });
+      setNotes([...notes, response.data]);
+      setNewNote('');
+      toast.success('Note added');
+    } catch (error) {
+      toast.error('Failed to add note');
+    }
+  };
+
+  const deleteNote = async (noteId) => {
+    try {
+      await apiClient.delete(`/notes/${noteId}`);
+      setNotes(notes.filter(n => n.id !== noteId));
+      toast.success('Note deleted');
+    } catch (error) {
+      toast.error('Failed to delete note');
+    }
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex space-x-2">
+        <Textarea 
+          value={newNote}
+          onChange={(e) => setNewNote(e.target.value)}
+          placeholder="Add a note at current time..."
+          className="bg-slate-700 border-slate-600 text-slate-200 resize-none"
+          rows={2}
+          data-testid="note-input"
+        />
+        <Button onClick={addNote} className="bg-indigo-600 hover:bg-indigo-500" data-testid="add-note-btn">
+          <Plus className="w-4 h-4" />
+        </Button>
+      </div>
+      
+      <ScrollArea className="h-64">
+        <div className="space-y-2">
+          {notes.map((note) => (
+            <div key={note.id} className="bg-slate-700/50 rounded-lg p-3 group">
+              <div className="flex items-center justify-between mb-1">
+                <button 
+                  className="text-xs text-indigo-400 hover:text-indigo-300"
+                  onClick={() => onSeekToTime(note.timestamp)}
+                >
+                  {formatDuration(note.timestamp)}
+                </button>
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300 h-6 w-6 p-0"
+                  onClick={() => deleteNote(note.id)}
+                >
+                  <Trash2 className="w-3 h-3" />
+                </Button>
+              </div>
+              <p className="text-sm text-slate-300">{note.content}</p>
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+    </div>
+  );
+};
+
+// Transcription Detail Page
+const TranscriptionDetail = () => {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const [transcription, setTranscription] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [activeTab, setActiveTab] = useState('transcript');
+
+  useEffect(() => {
+    fetchTranscription();
+  }, [id]);
+
+  const fetchTranscription = async () => {
+    try {
+      const response = await apiClient.get(`/transcriptions/${id}`);
+      setTranscription(response.data);
+    } catch (error) {
+      toast.error('Failed to load transcription');
+      navigate('/library');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSpeakerChange = async (segmentId, newSpeaker) => {
+    try {
+      await apiClient.put(`/transcriptions/${id}/speaker`, {
+        segment_id: segmentId,
+        speaker: newSpeaker
+      });
+      setTranscription(prev => ({
+        ...prev,
+        segments: prev.segments.map(seg => 
+          seg.id === segmentId ? { ...seg, speaker: newSpeaker } : seg
+        )
+      }));
+      toast.success('Speaker updated');
+    } catch (error) {
+      toast.error('Failed to update speaker');
+    }
+  };
+
+  const handleTextEdit = async (segmentId, newText) => {
+    const updatedSegments = transcription.segments.map(seg => 
+      seg.id === segmentId ? { ...seg, text: newText } : seg
+    );
+    
+    try {
+      await apiClient.put(`/transcriptions/${id}`, {
+        segments: updatedSegments
+      });
+      setTranscription(prev => ({
+        ...prev,
+        segments: updatedSegments
+      }));
+      toast.success('Text updated');
+    } catch (error) {
+      toast.error('Failed to update text');
+    }
+  };
+
+  const handleDownload = async (format) => {
+    try {
+      const response = await apiClient.get(`/transcriptions/${id}/download/${format}`, {
+        responseType: 'blob'
+      });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', `${transcription.filename.split('.')[0]}.${format}`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success(`Downloaded as ${format.toUpperCase()}`);
+    } catch (error) {
+      toast.error('Download failed');
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!window.confirm('Are you sure you want to delete this transcription?')) return;
+    
+    try {
+      await apiClient.delete(`/transcriptions/${id}`);
+      toast.success('Transcription deleted');
+      navigate('/library');
+    } catch (error) {
+      toast.error('Failed to delete transcription');
+    }
+  };
+
+  const getActiveSegment = () => {
+    if (!transcription?.segments) return null;
+    return transcription.segments.find(seg => 
+      currentTime >= seg.start && currentTime < seg.end
+    );
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
+      </div>
+    );
+  }
+
+  if (!transcription) return null;
+
+  const activeSegment = getActiveSegment();
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-7xl">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <Button variant="ghost" className="text-slate-400 hover:text-white mb-2" onClick={() => navigate('/library')}>
+            ← Back to Library
+          </Button>
+          <h1 className="text-2xl font-bold text-white">{transcription.filename}</h1>
+          <div className="flex items-center space-x-4 mt-2 text-sm text-slate-400">
+            <span className="flex items-center">
+              <Clock className="w-4 h-4 mr-1" />
+              {formatDuration(transcription.duration)}
+            </span>
+            <span className="flex items-center">
+              <Calendar className="w-4 h-4 mr-1" />
+              {formatDate(transcription.created_at)}
+            </span>
+          </div>
+        </div>
+        
+        <div className="flex items-center space-x-2">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" className="border-slate-600 text-slate-300" data-testid="download-btn">
+                <Download className="w-4 h-4 mr-2" />
+                Download
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent className="bg-slate-800 border-slate-700">
+              <DropdownMenuItem onClick={() => handleDownload('txt')} className="text-slate-300">
+                <FileText className="w-4 h-4 mr-2" /> Text (.txt)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleDownload('docx')} className="text-slate-300">
+                <FileText className="w-4 h-4 mr-2" /> Word (.docx)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleDownload('pdf')} className="text-slate-300">
+                <FileText className="w-4 h-4 mr-2" /> PDF (.pdf)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          
+          <Button variant="destructive" onClick={handleDelete} data-testid="delete-btn">
+            <Trash2 className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Audio Player */}
+        <div className="lg:col-span-1">
+          <Card className="bg-slate-800/50 border-slate-700">
+            <CardContent className="p-4">
+              <AudioPlayer 
+                fileUrl={transcription.file_url}
+                currentTime={currentTime}
+                onTimeUpdate={setCurrentTime}
+                onSeek={setCurrentTime}
+              />
+            </CardContent>
+          </Card>
+          
+          {/* Notes */}
+          <Card className="bg-slate-800/50 border-slate-700 mt-4">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg text-white flex items-center">
+                <StickyNote className="w-5 h-5 mr-2 text-amber-400" />
+                Notes
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <NotesPanel 
+                transcriptionId={id}
+                currentTime={currentTime}
+                onSeekToTime={setCurrentTime}
+              />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Transcript */}
+        <div className="lg:col-span-2">
+          <Card className="bg-slate-800/50 border-slate-700">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-lg text-white">Transcript</CardTitle>
+              <CardDescription className="text-slate-400">
+                Click on a segment to jump to that time
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <ScrollArea className="h-[600px] pr-4">
+                <div className="space-y-2">
+                  {transcription.segments.map((segment) => (
+                    <TranscriptSegment
+                      key={segment.id}
+                      segment={segment}
+                      isActive={activeSegment?.id === segment.id}
+                      onClick={setCurrentTime}
+                      onSpeakerChange={handleSpeakerChange}
+                      onTextEdit={handleTextEdit}
+                    />
+                  ))}
+                </div>
+              </ScrollArea>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+// Library Page
+const LibraryPage = () => {
+  const navigate = useNavigate();
+  const [transcriptions, setTranscriptions] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchTranscriptions();
+  }, []);
+
+  const fetchTranscriptions = async () => {
+    try {
+      const response = await apiClient.get('/transcriptions');
+      setTranscriptions(response.data);
+    } catch (error) {
+      toast.error('Failed to load transcriptions');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDelete = async (id, e) => {
+    e.stopPropagation();
+    if (!window.confirm('Are you sure you want to delete this transcription?')) return;
+    
+    try {
+      await apiClient.delete(`/transcriptions/${id}`);
+      setTranscriptions(transcriptions.filter(t => t.id !== id));
+      toast.success('Transcription deleted');
+    } catch (error) {
+      toast.error('Failed to delete transcription');
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-6xl">
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-white">Library</h1>
+          <p className="text-slate-400 mt-1">Your transcribed files</p>
+        </div>
+        <Button onClick={() => navigate('/')} className="bg-indigo-600 hover:bg-indigo-500">
+          <Upload className="w-4 h-4 mr-2" />
+          New Transcription
+        </Button>
+      </div>
+
+      {transcriptions.length === 0 ? (
+        <Card className="bg-slate-800/50 border-slate-700">
+          <CardContent className="py-16 text-center">
+            <FileAudio className="w-16 h-16 mx-auto text-slate-600 mb-4" />
+            <h3 className="text-xl font-medium text-white mb-2">No transcriptions yet</h3>
+            <p className="text-slate-400 mb-4">Upload your first audio file to get started</p>
+            <Button onClick={() => navigate('/')} className="bg-indigo-600 hover:bg-indigo-500">
+              <Upload className="w-4 h-4 mr-2" />
+              Upload File
+            </Button>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {transcriptions.map((transcription) => (
+            <Card 
+              key={transcription.id}
+              className="bg-slate-800/50 border-slate-700 hover:border-indigo-500/50 transition-colors cursor-pointer group"
+              onClick={() => navigate(`/transcription/${transcription.id}`)}
+              data-testid={`transcription-card-${transcription.id}`}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-start justify-between">
+                  <div className="flex items-center space-x-3">
+                    <div className="w-10 h-10 bg-indigo-500/20 rounded-lg flex items-center justify-center">
+                      <FileAudio className="w-5 h-5 text-indigo-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-medium text-white truncate">{transcription.filename}</h3>
+                      <div className="flex items-center space-x-3 mt-1 text-xs text-slate-400">
+                        <span className="flex items-center">
+                          <Clock className="w-3 h-3 mr-1" />
+                          {formatDuration(transcription.duration)}
+                        </span>
+                        <span>{transcription.segments?.length || 0} segments</span>
+                      </div>
+                    </div>
+                  </div>
+                  <Button 
+                    size="sm" 
+                    variant="ghost" 
+                    className="opacity-0 group-hover:opacity-100 text-red-400 hover:text-red-300"
+                    onClick={(e) => handleDelete(transcription.id, e)}
+                    data-testid={`delete-${transcription.id}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+                <div className="mt-3 text-xs text-slate-500">
+                  <Calendar className="w-3 h-3 inline mr-1" />
+                  {formatDate(transcription.created_at)}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+// Home Page
+const HomePage = () => {
+  const navigate = useNavigate();
+  
+  const handleUploadSuccess = (transcriptionId) => {
+    navigate(`/transcription/${transcriptionId}`);
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <div className="text-center mb-12">
+        <h1 className="text-4xl font-bold text-white mb-4">
+          Transcribe Audio with AI
+        </h1>
+        <p className="text-xl text-slate-400">
+          Upload your audio files and get accurate transcriptions with speaker detection
+        </p>
+      </div>
+
+      <UploadSection onUploadSuccess={handleUploadSuccess} />
+
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mt-12">
+        <Card className="bg-slate-800/30 border-slate-700">
+          <CardContent className="p-6 text-center">
+            <div className="w-12 h-12 bg-indigo-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Mic className="w-6 h-6 text-indigo-400" />
+            </div>
+            <h3 className="font-medium text-white mb-2">Speaker Detection</h3>
+            <p className="text-sm text-slate-400">Automatically identify different speakers in your audio</p>
+          </CardContent>
+        </Card>
+        
+        <Card className="bg-slate-800/30 border-slate-700">
+          <CardContent className="p-6 text-center">
+            <div className="w-12 h-12 bg-purple-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Edit3 className="w-6 h-6 text-purple-400" />
+            </div>
+            <h3 className="font-medium text-white mb-2">Edit & Annotate</h3>
+            <p className="text-sm text-slate-400">Edit transcriptions and add notes with timestamps</p>
+          </CardContent>
+        </Card>
+        
+        <Card className="bg-slate-800/30 border-slate-700">
+          <CardContent className="p-6 text-center">
+            <div className="w-12 h-12 bg-amber-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Download className="w-6 h-6 text-amber-400" />
+            </div>
+            <h3 className="font-medium text-white mb-2">Export Formats</h3>
+            <p className="text-sm text-slate-400">Download as TXT, Word, or PDF documents</p>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
+  );
+};
+
+// Main App Component
+function App() {
+  const { user, loading, logout } = useAuth();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-indigo-500"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <>
+        <LoginPage />
+        <Toaster position="top-center" theme="dark" />
+      </>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
       <BrowserRouter>
+        <Header user={user} onLogout={logout} />
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/library" element={<LibraryPage />} />
+          <Route path="/transcription/:id" element={<TranscriptionDetail />} />
         </Routes>
       </BrowserRouter>
+      <Toaster position="top-center" theme="dark" />
     </div>
   );
 }
